@@ -1,0 +1,3927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Golf: The Function Fairway</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Style Rules Embedded Directly to Bypass Local File Load Restrictions -->
+    <style>
+        /* Retro Arcade CSS for Graph Golf: The Function Fairway */
+        :root {
+            --bg-dark-green: #082916;
+            --bg-header: #0c4728;
+            --bg-fairway: #1b7a43;
+            --bg-grid-green: #135c32;
+            --border-white: #ffffff;
+            --neon-pink: #ff007f;
+            --neon-yellow: #f9d423;
+            
+            /* Text colors */
+            --text-light: #ffffff;
+            --text-muted: #8cbd9c;
+            
+            --transition-smooth: all 0.2s ease-in-out;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-fairway);
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-light);
+        }
+
+        /* Main Grid Container layout */
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 90px 1fr;
+            background-color: var(--bg-fairway);
+        }
+
+        /* Header style - Large top row */
+        .game-header {
+            background-color: var(--bg-header);
+            border-bottom: 4px solid var(--bg-dark-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 1.5rem;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            flex: 1;
+        }
+
+        .golfer-avatar {
+            flex-shrink: 0;
+        }
+
+        .title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            flex: 1;
+        }
+
+        .logo-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--neon-yellow);
+            text-shadow: 2px 2px 0px var(--bg-dark-green);
+            text-transform: uppercase;
+        }
+
+        .subtitle-text {
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* Formula input bar integrated inside header */
+        .formula-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: var(--bg-dark-green);
+            padding: 0.35rem 0.8rem;
+            border-radius: 6px;
+            max-width: 500px;
+            width: 100%;
+            border: 2px solid rgba(255,255,255,0.15);
+        }
+
+        .formula-y {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .formula-input-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #formula-input {
+            width: 100%;
+            background: #ffffff;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            padding: 0.4rem 0.8rem;
+            color: #0b0d19;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        #formula-input:focus {
+            border-color: var(--neon-yellow);
+        }
+
+        .invalid-hint {
+            position: absolute;
+            bottom: -15px;
+            left: 4px;
+            color: #ff3333;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Header right layout */
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        /* Main Content Body */
+        .game-body {
+            position: relative;
+            display: flex;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* Left Sidebar Overlay (Guide) */
+        .sidebar {
+            width: 300px;
+            height: 100%;
+            background-color: var(--bg-header);
+            border-right: 3px solid var(--bg-dark-green);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform: translateX(-100%);
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 10px 0 20px rgba(0,0,0,0.3);
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 1rem 1.2rem;
+            border-bottom: 2px solid var(--bg-dark-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-dark-green);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.2rem;
+        }
+
+        /* Close Button */
+        .btn-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .btn-close:hover {
+            color: #fff;
+        }
+
+        /* Sidebar Sections */
+        .help-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .help-section h4 {
+            color: var(--neon-yellow);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .help-section ul {
+            list-style: none;
+            font-size: 0.85rem;
+            color: #c8e6d1;
+            line-height: 1.4;
+        }
+
+        .help-section ul li {
+            margin-bottom: 0.4rem;
+        }
+
+        .math-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 6px;
+            padding: 0.6rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .formula-title {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 0.2rem;
+        }
+
+        .math-card code {
+            display: block;
+            background: var(--bg-dark-green);
+            padding: 0.3rem 0.5rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--neon-yellow);
+        }
+
+        /* Grid Canvas Viewport */
+        .canvas-viewport {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            background-color: var(--bg-fairway);
+            overflow: hidden;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+
+        #game-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Canvas HUD labels */
+        .canvas-bottom-hud {
+            position: absolute;
+            bottom: 12px;
+            left: 16px;
+            background: rgba(8, 41, 22, 0.85);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            padding: 0.35rem 0.8rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            pointer-events: none;
+        }
+
+        .divider {
+            color: rgba(255,255,255,0.2);
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-dark-green);
+            border: 2px solid var(--border-white);
+            padding: 0.6rem 1.5rem;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            pointer-events: none;
+            z-index: 4;
+            opacity: 0;
+            transition: opacity 0.25s, transform 0.25s;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+
+        .canvas-overlay.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(10px);
+        }
+
+        /* Course map & layout side-bar (Right - from Prototype) */
+        .sidebar-right-stats {
+            width: 270px;
+            height: 100%;
+            background-color: var(--bg-header);
+            border-left: 3px solid var(--bg-dark-green);
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            gap: 0.8rem;
+            overflow-y: auto;
+            z-index: 3;
+            box-shadow: -10px 0 20px rgba(0,0,0,0.25);
+        }
+
+        .sidebar-box {
+            background: var(--bg-dark-green);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .box-header {
+            background: rgba(255,255,255,0.06);
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .box-content {
+            padding: 0.6rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #mini-map-canvas, #course-overview-canvas {
+            background: var(--bg-grid-green);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 4px;
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .function-text-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--neon-yellow);
+            margin-bottom: 0.5rem;
+            text-align: center;
+            word-break: break-all;
+            padding: 0.2rem;
+        }
+
+        /* Stats box rows */
+        .stats-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+            align-items: stretch;
+            padding: 0.8rem;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .par-row {
+            border-top: 1px solid rgba(255,255,255,0.08);
+            padding-top: 0.4rem;
+            margin-top: 0.2rem;
+            color: var(--text-muted);
+        }
+
+        .text-yellow {
+            color: var(--neon-yellow);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        /* Zoom buttons inside sidebar bottom */
+        .sidebar-footer-controls {
+            display: flex;
+            gap: 0.4rem;
+            justify-content: center;
+            margin-top: auto;
+            padding-top: 0.5rem;
+        }
+
+        /* Designer overlay */
+        .sidebar-right {
+            right: 0;
+            left: auto;
+            transform: translateX(100%);
+            border-right: none;
+            border-left: 3px solid var(--bg-dark-green);
+        }
+
+        .sidebar-right.open {
+            transform: translateX(0);
+        }
+
+        /* Editor Section elements */
+        .editor-section {
+            margin-bottom: 1.2rem;
+        }
+
+        .editor-section h4 {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .editor-tip {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+            font-style: italic;
+        }
+
+        .tool-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.4rem;
+        }
+
+        .btn-tool {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            padding: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .btn-tool:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .btn-tool.active {
+            background: rgba(249, 212, 35, 0.1);
+            border-color: var(--neon-yellow);
+            color: var(--neon-yellow);
+        }
+
+        #editor-share-box {
+            width: 100%;
+            background: rgba(0,0,0,0.25);
+            border: 1.5px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            padding: 0.4rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            resize: none;
+            margin-top: 0.4rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .input-group label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .input-group input {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            padding: 0.35rem 0.5rem;
+            color: #fff;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: var(--neon-yellow);
+        }
+
+        /* Dynamic properties list */
+        .input-row {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .input-row .input-group {
+            flex: 1;
+        }
+
+        /* Button UI system */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            padding: 0.45rem 1rem;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            border: 2px solid transparent;
+        }
+
+        .btn-primary {
+            background: var(--bg-header);
+            border-color: #ffffff;
+            color: #ffffff;
+            padding: 0.4rem 1.5rem;
+        }
+
+        .btn-primary:hover {
+            background: #135c32;
+            transform: scale(1.03);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+            color: #ffffff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        .btn-danger {
+            background: rgba(255, 8, 68, 0.1);
+            border: 1.5px solid rgba(255, 8, 68, 0.2);
+            color: #ff3333;
+        }
+
+        .btn-danger:hover {
+            background: #ff3333;
+            color: #ffffff;
+        }
+
+        .btn-icon {
+            padding: 0.4rem;
+            border-radius: 4px;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1.5px solid transparent;
+        }
+
+        .btn-icon:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-margin {
+            margin-bottom: 0.4rem;
+        }
+
+        /* Select wrapper styling */
+        .select-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .select-wrapper select {
+            background: rgba(0,0,0,0.25);
+            border: 1.5px solid rgba(255,255,255,0.12);
+            border-radius: 4px;
+            padding: 0.35rem 1.8rem 0.35rem 0.6rem;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+        }
+
+        .select-wrapper select:hover {
+            background: rgba(0,0,0,0.35);
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        .select-wrapper::after {
+            content: "";
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 5px solid var(--text-muted);
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        /* Victory overlay */
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(8, 41, 22, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 8;
+        }
+
+        .modal-card {
+            background: var(--bg-header);
+            border: 3px solid var(--border-white);
+            border-radius: 8px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .modal-card h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+        }
+
+        .modal-subtitle {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-stats {
+            display: flex;
+            justify-content: space-around;
+            background: var(--bg-dark-green);
+            border-radius: 6px;
+            padding: 0.8rem;
+            margin-bottom: 1.8rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-name {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .stat-val {
+            font-size: 1.4rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--neon-yellow);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 0.6rem;
+        }
+
+        .neon-green {
+            color: #2ce69b;
+        }
+
+        .text-glow {
+            text-shadow: 0 0 12px rgba(44, 230, 155, 0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ── Mode Toggle Pill ── */
+        .mode-toggle {
+            display: flex;
+            background: rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .mode-btn {
+            padding: 0.35rem 0.85rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: rgba(255,255,255,0.45);
+            font-family: inherit;
+            transition: all 0.18s;
+            line-height: 1;
+        }
+
+        .mode-btn.active-easy {
+            background: #2ce69b;
+            color: #082916;
+        }
+
+        .mode-btn.active-hard {
+            background: #ff007f;
+            color: #ffffff;
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .mode-indicator.easy { background: #2ce69b; color: #082916; opacity: 1; }
+        .mode-indicator.hard { background: #ff007f; color: #fff;    opacity: 1; }
+
+        /* ── Tutorial mode picker ── */
+        .tutor-mode-picker {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        .tutor-mode-card {
+            flex: 1;
+            background: #082916;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 1.1rem 1rem;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tutor-mode-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .tutor-mode-card.selected-easy  { border-color: #2ce69b; }
+        .tutor-mode-card.selected-hard  { border-color: #ff007f; }
+
+        .tutor-mode-card .mode-emoji { font-size: 2rem; }
+
+        .tutor-mode-card .mode-name {
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .tutor-mode-card.selected-easy .mode-name { color: #2ce69b; }
+        .tutor-mode-card.selected-hard .mode-name  { color: #ff007f; }
+
+        .tutor-mode-card .mode-desc {
+            font-size: 0.75rem;
+            color: #8cbd9c;
+            line-height: 1.4;
+        }
+
+        /* ── Tutorial Overlay ── */
+        #tutorial-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 20, 10, 0.88);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: tutor-fadein 0.5s ease;
+        }
+
+        @keyframes tutor-fadein {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        .tutor-card {
+            background: #0c4728;
+            border: 3px solid #ffffff;
+            border-radius: 12px;
+            width: 540px;
+            max-width: 94vw;
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+            animation: tutor-slide 0.4s cubic-bezier(0.22,1,0.36,1);
+        }
+
+        @keyframes tutor-slide {
+            from { transform: translateY(40px) scale(0.96); opacity: 0; }
+            to   { transform: translateY(0)    scale(1);    opacity: 1; }
+        }
+
+        .tutor-header {
+            background: #082916;
+            padding: 1.2rem 1.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .tutor-badge {
+            background: #f9d423;
+            color: #082916;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .tutor-step-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .tutor-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: background 0.3s;
+        }
+
+        .tutor-dot.active {
+            background: #f9d423;
+        }
+
+        .tutor-dot.done {
+            background: #2ce69b;
+        }
+
+        .tutor-body {
+            padding: 1.8rem 2rem;
+            min-height: 240px;
+        }
+
+        .tutor-step {
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+            animation: tutor-fadein 0.3s ease;
+        }
+
+        .tutor-step.active {
+            display: flex;
+        }
+
+        .tutor-icon {
+            font-size: 2.8rem;
+            line-height: 1;
+        }
+
+        .tutor-step h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #f9d423;
+            margin: 0;
+        }
+
+        .tutor-step p {
+            color: #c8e6d1;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        .tutor-step p strong {
+            color: #ffffff;
+        }
+
+        .tutor-code-block {
+            background: #082916;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 6px;
+            padding: 0.7rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            color: #f9d423;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .tutor-code-block span.label {
+            color: #8cbd9c;
+            font-size: 0.85rem;
+            margin-right: 0.2rem;
+        }
+
+        .tutor-obstacles {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+
+        .tutor-obs-item {
+            background: #082916;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            padding: 0.6rem 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .tutor-obs-icon {
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+
+        .tutor-obs-text strong {
+            display: block;
+            font-size: 0.8rem;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .tutor-obs-text span {
+            font-size: 0.73rem;
+            color: #8cbd9c;
+        }
+
+        .tutor-demo-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: #082916;
+            border-radius: 6px;
+            padding: 0.8rem 1rem;
+            border: 1px solid rgba(249,212,35,0.25);
+        }
+
+        .tutor-demo-row .tutor-code-block {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+
+        .tutor-footer {
+            padding: 1.1rem 2rem;
+            border-top: 2px solid rgba(255,255,255,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.15);
+        }
+
+        #tutor-skip-btn {
+            background: transparent;
+            border: none;
+            color: #8cbd9c;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-family: inherit;
+            text-decoration: underline;
+            padding: 0;
+        }
+
+        #tutor-skip-btn:hover {
+            color: #fff;
+        }
+
+        #tutor-next-btn {
+            background: #f9d423;
+            color: #082916;
+            border: none;
+            border-radius: 6px;
+            padding: 0.55rem 1.8rem;
+            font-weight: 800;
+            font-size: 0.9rem;
+            font-family: inherit;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 14px rgba(249,212,35,0.35);
+        }
+
+        #tutor-next-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 6px 20px rgba(249,212,35,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Top Header Bar -->
+        <header class="game-header">
+            <div class="header-left">
+                <!-- Golfer Avatar (Pixel Art Style SVG) -->
+                <div class="golfer-avatar">
+                    <svg viewBox="0 0 48 48" width="56" height="56" style="border: 2px solid #fff; border-radius: 8px; background: #0c4728; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+                        <!-- Cap (Green) -->
+                        <rect x="14" y="6" width="20" height="8" fill="#135c32" />
+                        <rect x="22" y="10" width="16" height="4" fill="#1b7a43" />
+                        <rect x="30" y="10" width="8" height="4" fill="#f9d423" /> <!-- badge -->
+                        <!-- Hair (Brown) -->
+                        <rect x="12" y="14" width="24" height="6" fill="#6d4c41" />
+                        <!-- Face (Skin Tone) -->
+                        <rect x="14" y="20" width="20" height="14" fill="#ffccbc" />
+                        <!-- Eyes -->
+                        <rect x="18" y="24" width="3" height="3" fill="#3e2723" />
+                        <rect x="27" y="24" width="3" height="3" fill="#3e2723" />
+                        <!-- Mouth -->
+                        <rect x="22" y="30" width="4" height="2" fill="#d84315" />
+                        <!-- Cap Brim -->
+                        <rect x="22" y="14" width="14" height="3" fill="#135c32" />
+                        <!-- Neck -->
+                        <rect x="20" y="34" width="8" height="4" fill="#ffccbc" />
+                        <!-- Shirt -->
+                        <rect x="10" y="38" width="28" height="10" fill="#135c32" />
+                        <rect x="22" y="38" width="4" height="6" fill="#1b7a43" /> <!-- collar -->
+                    </svg>
+                </div>
+                <div class="title-group">
+                    <h1 class="logo-text">GRAPH GOLF: <span class="subtitle-text">THE FUNCTION FAIRWAY</span></h1>
+                    
+                    <!-- Bottom Formula Bar integrated into header area -->
+                    <div class="formula-bar">
+                        <span class="formula-y">y = </span>
+                        <div class="formula-input-container">
+                            <input type="text" id="formula-input" placeholder="f(x)" autocomplete="off" spellcheck="false">
+                            <div id="formula-validation" class="invalid-hint hidden">Syntax Error</div>
+                        </div>
+                        <button class="btn btn-primary" id="launch-btn">INPUT</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header Right Navigation Control Toolbar -->
+            <div class="header-right">
+                <div class="select-wrapper">
+                    <select id="level-select">
+                        <option value="0">Course 1: Sand & Water</option>
+                        <option value="1">Course 2: Wavy Fairway</option>
+                        <option value="2">Course 3: Forest Gap</option>
+                        <option value="3">Course 4: Maze Traps</option>
+                        <option value="4">Course 5: Ledge Leap</option>
+                        <option value="5">Course 6: Needle's Eye</option>
+                        <option value="6">Course 7: Archipelago Hop</option>
+                        <option value="7">Course 8: Double Minefield</option>
+                        <option value="8">Course 9: Trig Slalom</option>
+                        <option value="9">Course 10: Grand Master</option>
+                        <option value="10">Course 11: Sandbox (Custom) 🎨</option>
+                    </select>
+                </div>
+                <button class="btn btn-danger btn-sm" id="reset-level-btn">RESTART</button>
+
+                <!-- Easy / Hard mode toggle -->
+                <div class="mode-toggle" id="mode-toggle">
+                    <button class="mode-btn active-easy" id="mode-easy-btn" title="Easy: curve preview shown">EASY</button>
+                    <button class="mode-btn" id="mode-hard-btn" title="Hard: no curve preview">HARD</button>
+                </div>
+                <button class="btn btn-icon" id="help-toggle" title="Formula Field Guide">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </button>
+                <button class="btn btn-icon" id="editor-toggle" title="Course Designer">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                </button>
+                <button class="btn btn-icon" id="audio-toggle" title="Toggle Sound">
+                    <svg id="volume-on-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    <svg id="volume-off-icon" class="hidden" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Screen Body Layout -->
+        <main class="game-body">
+            <!-- Left Sidebar: Guide Overlay -->
+            <aside class="sidebar sidebar-left" id="help-sidebar">
+                <div class="sidebar-header">
+                    <h3>Field Guide</h3>
+                    <button class="btn btn-close" id="close-help">&times;</button>
+                </div>
+                <div class="sidebar-content">
+                    <section class="help-section">
+                        <h4>Aim & Fire</h4>
+                        <ul>
+                            <li><strong>Formula:</strong> Type a function of <code>x</code> above and click <strong>INPUT</strong>.</li>
+                            <li><strong>Implicit Mult:</strong> e.g., <code>2x</code> or <code>x(x-3)</code> works!</li>
+                            <li><strong>Panning:</strong> Drag the grid to move around.</li>
+                            <li><strong>Zooming:</strong> Scroll wheel to zoom in/out.</li>
+                        </ul>
+                    </section>
+                    <section class="help-section">
+                        <h4>Formulas</h4>
+                        <div class="math-card">
+                            <span class="formula-title">Linear (Line)</span>
+                            <code>y = 0.5x - 2</code>
+                        </div>
+                        <div class="math-card">
+                            <span class="formula-title">Parabolic (Arc)</span>
+                            <code>y = -0.1x^2 + 3x</code>
+                        </div>
+                        <div class="math-card">
+                            <span class="formula-title">Sine Wave</span>
+                            <code>y = 2 * sin(x)</code>
+                        </div>
+                    </section>
+                </div>
+            </aside>
+
+            <!-- Grid Canvas Viewport -->
+            <div class="canvas-viewport">
+                <canvas id="game-canvas"></canvas>
+                <!-- Target Line Overlay Info -->
+                <div class="canvas-bottom-hud">
+                    <span id="cursor-math-coord">x: 0.0, y: 0.0</span>
+                    <span class="divider">|</span>
+                    <span>Hold Shift + drag to measure points</span>
+                </div>
+                
+                <div class="canvas-overlay" id="hud-message"></div>
+                <div class="game-over-overlay hidden" id="completion-modal">
+                    <div class="modal-card">
+                        <h2 class="neon-green text-glow" id="completion-title">SUCCESS!</h2>
+                        <p class="modal-subtitle" id="completion-subtitle">Course Completed!</p>
+                        <div class="modal-stats">
+                            <div class="stat-item">
+                                <span class="stat-name">Strokes</span>
+                                <span class="stat-val" id="modal-strokes">1</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-name">Par</span>
+                                <span class="stat-val" id="modal-par">2</span>
+                            </div>
+                        </div>
+                        <div class="modal-buttons">
+                            <button class="btn btn-primary" id="next-level-btn">NEXT COURSE</button>
+                            <button class="btn btn-secondary" id="modal-restart-btn">REPLAY</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══ TUTORIAL OVERLAY ══ -->
+            <div id="tutorial-overlay">
+                <div class="tutor-card">
+
+                    <div class="tutor-header">
+                        <span class="tutor-badge">HOW TO PLAY</span>
+                        <div class="tutor-step-dots" id="tutor-dots"></div>
+                    </div>
+
+                    <div class="tutor-body">
+
+                        <!-- Step 0: Welcome -->
+                        <div class="tutor-step active" id="tutor-step-0">
+                            <div class="tutor-icon">⛳</div>
+                            <h2>Welcome to Graph Golf!</h2>
+                            <p>Guide a <strong>golf ball</strong> from the <strong>START</strong> marker to the <strong>red flag</strong> — but instead of a club, you use <strong>math functions</strong>!</p>
+                            <p>The ball travels along the curve of whatever equation you type. The right function clears all obstacles and sinks the ball in the hole.</p>
+                        </div>
+
+                        <!-- Step 1: Formula bar -->
+                        <div class="tutor-step" id="tutor-step-1">
+                            <div class="tutor-icon">✏️</div>
+                            <h2>Type a Function</h2>
+                            <p>Use the <strong>formula bar at the top</strong> to enter any equation in terms of <strong>x</strong>. Then press <strong>Enter</strong> or click <strong>INPUT</strong> to launch!</p>
+                            <div class="tutor-code-block">
+                                <span class="label">y =</span>
+                                <span>-0.2*x² + 2x + 1</span>
+                            </div>
+                            <p>Tip: You can use <strong>sin(x)</strong>, <strong>cos(x)</strong>, <strong>sqrt(x)</strong>, <strong>^</strong> for powers, and implicit multiplication like <strong>2x</strong>.</p>
+                        </div>
+
+                        <!-- Step 2: Obstacles -->
+                        <div class="tutor-step" id="tutor-step-2">
+                            <div class="tutor-icon">🌲</div>
+                            <h2>Watch Out for Obstacles</h2>
+                            <p>Three types of hazards stand between you and the hole:</p>
+                            <div class="tutor-obstacles">
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">🌲</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Trees</strong>
+                                        <span>Ball stops in place. Play from there.</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">🏖️</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Sand Trap</strong>
+                                        <span>Ball stops in sand. Play from there.</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">💧</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Water Hazard</strong>
+                                        <span>Penalty drop — ball returns to your last position.</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">🚩</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Flag / Hole</strong>
+                                        <span>Land within 0.45 units to win!</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Scoring -->
+                        <div class="tutor-step" id="tutor-step-3">
+                            <div class="tutor-icon">🧮</div>
+                            <h2>Scoring: Mathemagics!</h2>
+                            <p>Fewer strokes = better score. But you also earn <strong>Mathemagics Points</strong> for using complex math:</p>
+                            <div class="tutor-obstacles">
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">➕</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Operators (+−*/)</strong>
+                                        <span>+5 pts each</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">🔢</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Powers (^)</strong>
+                                        <span>+15 pts each</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">📐</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Functions (sin, cos…)</strong>
+                                        <span>+25 pts each</span>
+                                    </div>
+                                </div>
+                                <div class="tutor-obs-item">
+                                    <span class="tutor-obs-icon">⛳</span>
+                                    <div class="tutor-obs-text">
+                                        <strong>Hole in One</strong>
+                                        <span>+100 pts bonus!</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Choose difficulty -->
+                        <div class="tutor-step" id="tutor-step-4">
+                            <div class="tutor-icon">🎮</div>
+                            <h2>Choose Your Difficulty</h2>
+                            <p>Pick a mode before you tee off. You can always switch using the toggle in the header.</p>
+                            <div class="tutor-mode-picker">
+                                <div class="tutor-mode-card selected-easy" id="tutor-pick-easy">
+                                    <span class="mode-emoji">🟢</span>
+                                    <span class="mode-name">EASY</span>
+                                    <span class="mode-desc">The curve is drawn on screen before you launch. Great for learning!</span>
+                                </div>
+                                <div class="tutor-mode-card" id="tutor-pick-hard">
+                                    <span class="mode-emoji">🔴</span>
+                                    <span class="mode-name">HARD</span>
+                                    <span class="mode-desc">No preview line. Commit blindly to your equation. Math mastery required!</span>
+                                </div>
+                            </div>
+                            <p style="font-size:0.8rem; color:#8cbd9c;">Course 1 hint: try <strong>y = -0.1*x^2 + 2</strong></p>
+                        </div>
+
+                    </div><!-- /tutor-body -->
+
+                    <div class="tutor-footer">
+                        <button id="tutor-skip-btn">Skip tutorial</button>
+                        <button id="tutor-next-btn">Next →</button>
+                    </div>
+
+                </div><!-- /tutor-card -->
+            </div><!-- /tutorial-overlay -->
+
+            <!-- Right Sidebar: Stats & Overview (From Prototype) -->
+            <aside class="sidebar-right-stats">
+                <!-- Course Map Box -->
+                <div class="sidebar-box">
+                    <div class="box-header">COURSE MAP</div>
+                    <div class="box-content">
+                        <canvas id="mini-map-canvas" width="230" height="150"></canvas>
+                    </div>
+                </div>
+
+                <!-- Current Function Box -->
+                <div class="sidebar-box">
+                    <div class="box-header">CURRENT FUNCTION</div>
+                    <div class="box-content text-center">
+                        <div class="function-text-display" id="formatted-preview">y = f(x)</div>
+                        <canvas id="course-overview-canvas" width="230" height="130"></canvas>
+                    </div>
+                </div>
+
+                <!-- Stats Display Box -->
+                <div class="sidebar-box">
+                    <div class="box-header">STATS</div>
+                    <div class="box-content stats-box">
+                        <div class="stats-row">
+                            <span class="stat-name">STROKES:</span>
+                            <span class="stat-val text-yellow" id="strokes-display">0</span>
+                        </div>
+                        <div class="stats-row">
+                            <span class="stat-name">ACCURACY:</span>
+                            <span class="stat-val text-yellow" id="accuracy-display">0%</span>
+                        </div>
+                        <div class="stats-row">
+                            <span class="stat-name">MATHEMAGICS:</span>
+                            <span class="stat-val text-yellow" id="score-display">0 pts</span>
+                        </div>
+                        <div class="stats-row par-row">
+                            <span class="stat-name">COURSE PAR:</span>
+                            <span class="stat-val" id="par-display">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zoom and Grid Helpers -->
+                <div class="sidebar-footer-controls">
+                    <button class="btn btn-secondary btn-icon" id="zoom-in-btn" title="Zoom In">+</button>
+                    <button class="btn btn-secondary btn-icon" id="zoom-out-btn" title="Zoom Out">-</button>
+                    <button class="btn btn-secondary btn-icon" id="zoom-reset-btn" title="Reset View">⛶</button>
+                </div>
+            </aside>
+
+            <!-- Course Designer (Right Sidebar Overlay) -->
+            <aside class="sidebar sidebar-right" id="editor-sidebar">
+                <div class="sidebar-header">
+                    <h3>Course Designer</h3>
+                    <button class="btn btn-close" id="close-editor">&times;</button>
+                </div>
+                <div class="sidebar-content">
+                    <div class="editor-section">
+                        <h4>Course Details</h4>
+                        <div class="input-group">
+                            <label>Name</label>
+                            <input type="text" id="editor-level-name" value="Custom Fairway">
+                        </div>
+                        <div class="input-group">
+                            <label>Par</label>
+                            <input type="number" id="editor-level-par" min="1" max="10" value="2">
+                        </div>
+                    </div>
+
+                    <div class="editor-section">
+                        <h4>Designer Brush</h4>
+                        <p class="editor-tip">Select a tool, then click the grid to place/move items:</p>
+                        <div class="tool-selector">
+                            <button class="btn btn-tool active" data-tool="select">Move/Edit</button>
+                            <button class="btn btn-tool" data-tool="hill">Add Tree</button>
+                            <button class="btn btn-tool" data-tool="water">Add Water</button>
+                            <button class="btn btn-tool" data-tool="sand">Add Sand</button>
+                            <button class="btn btn-tool" data-tool="ball">Ball Start</button>
+                            <button class="btn btn-tool" data-tool="flag">Finish Flag</button>
+                        </div>
+                    </div>
+
+                    <div class="editor-section hidden" id="item-properties-panel">
+                        <h4>Brush Properties</h4>
+                        <div id="editor-properties-fields"></div>
+                    </div>
+
+                    <div class="editor-section">
+                        <h4>Share & Import</h4>
+                        <button class="btn btn-secondary btn-full btn-margin" id="editor-export-btn">COPY COURSE CODE</button>
+                        <button class="btn btn-secondary btn-full btn-margin" id="editor-import-btn">LOAD COURSE CODE</button>
+                        <textarea id="editor-share-box" readonly placeholder="Course code will appear here..." rows="3"></textarea>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Embedding JavaScript Code Modules in Order to Ensure Safe Zero-dependency Loading -->
+    
+    <!-- 1. Math Parser Module -->
+    <script>
+        const MathParser = (() => {
+            const OPERATORS = {
+                '+': { precedence: 2, associativity: 0 },
+                '-': { precedence: 2, associativity: 0 },
+                '*': { precedence: 3, associativity: 0 },
+                '/': { precedence: 3, associativity: 0 },
+                'u-': { precedence: 4, associativity: 1, isUnary: true },
+                'u+': { precedence: 4, associativity: 1, isUnary: true },
+                '^': { precedence: 5, associativity: 1 }
+            };
+
+            const FUNCTIONS = new Set(['sin', 'cos', 'tan', 'sqrt', 'abs', 'exp', 'log', 'ln']);
+            const CONSTANTS = {
+                'pi': Math.PI,
+                'PI': Math.PI,
+                'e': Math.E,
+                'E': Math.E
+            };
+
+            function tokenize(str) {
+                const tokens = [];
+                let i = 0;
+                str = str.replace(/\s+/g, '');
+
+                while (i < str.length) {
+                    const char = str[i];
+                    if (/[0-9.]/.test(char)) {
+                        let numStr = '';
+                        while (i < str.length && /[0-9.]/.test(str[i])) {
+                            numStr += str[i];
+                            i++;
+                        }
+                        tokens.push({ type: 'NUMBER', value: parseFloat(numStr), raw: numStr });
+                        continue;
+                    }
+                    if ('+-*/^()'.includes(char)) {
+                        tokens.push({ type: 'OPERATOR', value: char });
+                        i++;
+                        continue;
+                    }
+                    if (/[a-zA-Z]/.test(char)) {
+                        let idStr = '';
+                        while (i < str.length && /[a-zA-Z0-9]/.test(str[i])) {
+                            idStr += str[i];
+                            i++;
+                        }
+                        if (FUNCTIONS.has(idStr.toLowerCase())) {
+                            tokens.push({ type: 'FUNCTION', value: idStr.toLowerCase() });
+                        } else if (idStr.toLowerCase() in CONSTANTS) {
+                            tokens.push({ type: 'CONSTANT', value: idStr.toLowerCase() });
+                        } else if (idStr === 'x' || idStr === 'X') {
+                            tokens.push({ type: 'VARIABLE', value: 'x' });
+                        } else {
+                            throw new Error(`Unknown symbol: "${idStr}"`);
+                        }
+                        continue;
+                    }
+                    throw new Error(`Invalid character: "${char}"`);
+                }
+                return tokens;
+            }
+
+            function preprocess(tokens) {
+                const processed = [];
+                for (let i = 0; i < tokens.length; i++) {
+                    const curr = tokens[i];
+                    const next = tokens[i + 1];
+
+                    if (curr.type === 'OPERATOR' && (curr.value === '-' || curr.value === '+')) {
+                        const prev = processed[processed.length - 1];
+                        const isUnary = !prev || (prev.type === 'OPERATOR' && prev.value !== ')') || (prev.type === 'OPERATOR' && prev.value === '(');
+                        if (isUnary) {
+                            curr.value = 'u' + curr.value;
+                        }
+                    }
+
+                    processed.push(curr);
+                    if (!next) continue;
+
+                    let insertMult = false;
+                    const isOperand = (t) => t.type === 'NUMBER' || t.type === 'VARIABLE' || t.type === 'CONSTANT';
+                    const isStartOfTerm = (t) => t.type === 'VARIABLE' || t.type === 'CONSTANT' || t.type === 'FUNCTION' || (t.type === 'OPERATOR' && t.value === '(');
+
+                    if (isOperand(curr) && isStartOfTerm(next)) {
+                        insertMult = true;
+                    } else if (curr.type === 'OPERATOR' && curr.value === ')' && (isStartOfTerm(next) || next.type === 'NUMBER')) {
+                        insertMult = true;
+                    }
+
+                    if (insertMult) {
+                        processed.push({ type: 'OPERATOR', value: '*' });
+                    }
+                }
+                return processed;
+            }
+
+            function parseToRPN(tokens) {
+                const outputQueue = [];
+                const operatorStack = [];
+
+                for (let i = 0; i < tokens.length; i++) {
+                    const token = tokens[i];
+                    if (token.type === 'NUMBER' || token.type === 'VARIABLE' || token.type === 'CONSTANT') {
+                        outputQueue.push(token);
+                    } else if (token.type === 'FUNCTION') {
+                        operatorStack.push(token);
+                    } else if (token.type === 'OPERATOR') {
+                        const val = token.value;
+                        if (val === '(') {
+                            operatorStack.push(token);
+                        } else if (val === ')') {
+                            let hasMatchingParenthesis = false;
+                            while (operatorStack.length > 0) {
+                                const top = operatorStack[operatorStack.length - 1];
+                                if (top.type === 'OPERATOR' && top.value === '(') {
+                                    operatorStack.pop();
+                                    hasMatchingParenthesis = true;
+                                    break;
+                                } else {
+                                    outputQueue.push(operatorStack.pop());
+                                }
+                            }
+                            if (!hasMatchingParenthesis) {
+                                throw new Error('Mismatched parentheses (missing open parenthesis)');
+                            }
+                            if (operatorStack.length > 0 && operatorStack[operatorStack.length - 1].type === 'FUNCTION') {
+                                outputQueue.push(operatorStack.pop());
+                            }
+                        } else {
+                            const o1 = val;
+                            let o1Props = OPERATORS[o1];
+                            while (operatorStack.length > 0) {
+                                const top = operatorStack[operatorStack.length - 1];
+                                if (top.type === 'FUNCTION') {
+                                    outputQueue.push(operatorStack.pop());
+                                    continue;
+                                }
+                                if (top.type !== 'OPERATOR' || top.value === '(') {
+                                    break;
+                                }
+                                const o2 = top.value;
+                                const o2Props = OPERATORS[o2];
+                                const assoc = o1Props.associativity;
+                                if ((assoc === 0 && o1Props.precedence <= o2Props.precedence) ||
+                                    (assoc === 1 && o1Props.precedence < o2Props.precedence)) {
+                                    outputQueue.push(operatorStack.pop());
+                                } else {
+                                    break;
+                                }
+                            }
+                            operatorStack.push(token);
+                        }
+                    }
+                }
+
+                while (operatorStack.length > 0) {
+                    const top = operatorStack.pop();
+                    if (top.type === 'OPERATOR' && (top.value === '(' || top.value === ')')) {
+                        throw new Error('Mismatched parentheses (missing close parenthesis)');
+                    }
+                    outputQueue.push(top);
+                }
+                return outputQueue;
+            }
+
+            function evaluateRPN(rpn, xVal) {
+                const stack = [];
+                for (let i = 0; i < rpn.length; i++) {
+                    const token = rpn[i];
+                    if (token.type === 'NUMBER') {
+                        stack.push(token.value);
+                    } else if (token.type === 'VARIABLE') {
+                        stack.push(xVal);
+                    } else if (token.type === 'CONSTANT') {
+                        stack.push(CONSTANTS[token.value]);
+                    } else if (token.type === 'FUNCTION') {
+                        if (stack.length < 1) throw new Error('Invalid function evaluation');
+                        const arg = stack.pop();
+                        let res;
+                        switch (token.value) {
+                            case 'sin': res = Math.sin(arg); break;
+                            case 'cos': res = Math.cos(arg); break;
+                            case 'tan': res = Math.tan(arg); break;
+                            case 'sqrt': 
+                                if (arg < 0) return NaN;
+                                res = Math.sqrt(arg); 
+                                break;
+                            case 'abs': res = Math.abs(arg); break;
+                            case 'exp': res = Math.exp(arg); break;
+                            case 'log':
+                            case 'ln': 
+                                if (arg <= 0) return NaN;
+                                res = Math.log(arg); 
+                                break;
+                            default: throw new Error(`Unknown function: ${token.value}`);
+                        }
+                        stack.push(res);
+                    } else if (token.type === 'OPERATOR') {
+                        const val = token.value;
+                        if (val === 'u-') {
+                            if (stack.length < 1) throw new Error('Invalid unary operation');
+                            const arg = stack.pop();
+                            stack.push(-arg);
+                        } else if (val === 'u+') {
+                            if (stack.length < 1) throw new Error('Invalid unary operation');
+                        } else {
+                            if (stack.length < 2) throw new Error('Syntax error: too few operands');
+                            const b = stack.pop();
+                            const a = stack.pop();
+                            let res;
+                            switch (val) {
+                                case '+': res = a + b; break;
+                                case '-': res = a - b; break;
+                                case '*': res = a * b; break;
+                                case '/': 
+                                    if (b === 0) return NaN;
+                                    res = a / b; 
+                                    break;
+                                case '^': res = Math.pow(a, b); break;
+                                default: throw new Error(`Unknown operator: ${val}`);
+                            }
+                            stack.push(res);
+                        }
+                    }
+                }
+                if (stack.length !== 1) {
+                    throw new Error('Syntax error: extra operands');
+                }
+                return stack[0];
+            }
+
+            function format(exprStr) {
+                exprStr = exprStr.replace(/^\s*y\s*=\s*/i, '');
+                if (!exprStr.trim()) return 'y = 0';
+
+                try {
+                    const rawTokens = tokenize(exprStr);
+                    const processed = preprocess(rawTokens);
+                    let result = 'y = ';
+                    for (let i = 0; i < processed.length; i++) {
+                        const t = processed[i];
+                        const next = processed[i+1];
+
+                        if (t.type === 'NUMBER') {
+                            result += t.value;
+                        } else if (t.type === 'VARIABLE') {
+                            result += 'x';
+                        } else if (t.type === 'CONSTANT') {
+                            result += t.value === 'pi' ? 'π' : 'e';
+                        } else if (t.type === 'FUNCTION') {
+                            result += t.value;
+                        } else if (t.type === 'OPERATOR') {
+                            if (t.value === 'u-') {
+                                result += '-';
+                            } else if (t.value === 'u+') {
+                                result += '+';
+                            } else if (t.value === '^') {
+                                if (next && next.type === 'NUMBER' && Number.isInteger(next.value)) {
+                                    const superscripts = {
+                                        '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', 
+                                        '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
+                                    };
+                                    const numStr = next.value.toString();
+                                    let supStr = '';
+                                    let validSup = true;
+                                    for (let char of numStr) {
+                                        if (superscripts[char]) {
+                                            supStr += superscripts[char];
+                                        } else {
+                                            validSup = false;
+                                            break;
+                                        }
+                                    }
+                                    if (validSup) {
+                                        result += supStr;
+                                        i++;
+                                        continue;
+                                    }
+                                }
+                                result += '^';
+                            } else if (t.value === '*') {
+                                result += ' · ';
+                            } else {
+                                result += ` ${t.value} `;
+                            }
+                        }
+                    }
+                    return result.replace(/\s+/g, ' ').replace(/\s*([-+*/()·])\s*/g, '$1').replace(/·/g, ' · ').replace(/[-+]/g, ' $& ');
+                } catch (e) {
+                    return 'y = ' + exprStr
+                        .replace(/\*/g, '')
+                        .replace(/\^2/g, '²')
+                        .replace(/\^3/g, '³')
+                        .replace(/pi/gi, 'π');
+                }
+            }
+
+            function compile(exprStr) {
+                exprStr = exprStr.replace(/^\s*y\s*=\s*/i, '');
+                if (!exprStr.trim()) {
+                    throw new Error('Empty expression');
+                }
+                const tokens = tokenize(exprStr);
+                const processed = preprocess(tokens);
+                const rpn = parseToRPN(processed);
+
+                return {
+                    evaluate: (x) => {
+                        try {
+                            const val = evaluateRPN(rpn, x);
+                            return Number.isFinite(val) ? val : NaN;
+                        } catch (e) {
+                            return NaN;
+                        }
+                    },
+                    rpn: rpn
+                };
+            }
+
+            return { compile, format, tokenize, preprocess };
+        })();
+    </script>
+
+    <!-- 2. Web Audio Synthesizer Module -->
+    <script>
+        const GameAudio = (() => {
+            let ctx = null;
+            let enabled = true;
+
+            function init() {
+                if (ctx) return;
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    ctx = new AudioContextClass();
+                } catch (e) {
+                    console.warn("Web Audio API not supported in this browser.", e);
+                }
+            }
+
+            function toggle(state) {
+                enabled = state;
+                if (enabled && ctx && ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+            }
+
+            function isEnabled() { return enabled; }
+
+            function playLaunch() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(80, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.3);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(200, ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(2000, ctx.currentTime + 0.3);
+
+                gain.gain.setValueAtTime(0.01, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            }
+
+            function playHum(frequency = 300) {
+                if (!enabled) return null;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+                gain.gain.setValueAtTime(0.03, ctx.currentTime);
+
+                osc.start();
+                return {
+                    updateFrequency: (f) => {
+                        if (ctx && osc) {
+                            osc.frequency.setTargetAtTime(Math.max(50, Math.min(1000, f)), ctx.currentTime, 0.05);
+                        }
+                    },
+                    stop: () => {
+                        try {
+                            gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+                            osc.stop(ctx.currentTime + 0.15);
+                        } catch (e) {}
+                    }
+                };
+            }
+
+            function playCrash() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const bufferSize = ctx.sampleRate * 0.4;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(600, ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.4);
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+
+                const subOsc = ctx.createOscillator();
+                const subGain = ctx.createGain();
+                subOsc.type = 'sawtooth';
+                subOsc.frequency.setValueAtTime(120, ctx.currentTime);
+                subOsc.frequency.linearRampToValueAtTime(40, ctx.currentTime + 0.2);
+                subGain.gain.setValueAtTime(0.2, ctx.currentTime);
+                subGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                subOsc.connect(subGain);
+                subGain.connect(ctx.destination);
+
+                noise.start();
+                subOsc.start();
+                noise.stop(ctx.currentTime + 0.4);
+                subOsc.stop(ctx.currentTime + 0.25);
+            }
+
+            function playSplash() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const bufferSize = ctx.sampleRate * 0.5;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(800, ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(2500, ctx.currentTime + 0.3);
+                filter.Q.setValueAtTime(3, ctx.currentTime);
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+
+                const bubble = ctx.createOscillator();
+                const bubbleGain = ctx.createGain();
+                bubble.type = 'sine';
+                bubble.frequency.setValueAtTime(150, ctx.currentTime);
+                bubble.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.25);
+                bubbleGain.gain.setValueAtTime(0.08, ctx.currentTime);
+                bubbleGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                bubble.connect(bubbleGain);
+                bubbleGain.connect(ctx.destination);
+
+                noise.start();
+                bubble.start();
+                noise.stop(ctx.currentTime + 0.5);
+                bubble.stop(ctx.currentTime + 0.25);
+            }
+
+            function playWin() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const tempo = 0.12;
+                const notes = [
+                    { f: 523.25, d: 1 },
+                    { f: 659.25, d: 1 },
+                    { f: 783.99, d: 1 },
+                    { f: 1046.50, d: 3.5 }
+                ];
+
+                let timeOffset = ctx.currentTime;
+                notes.forEach((note) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const filter = ctx.createBiquadFilter();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(note.f, timeOffset);
+
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1500, timeOffset);
+
+                    gain.gain.setValueAtTime(0.1, timeOffset);
+                    gain.gain.setValueAtTime(0.1, timeOffset + note.d * tempo - 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, timeOffset + note.d * tempo);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.start(timeOffset);
+                    osc.stop(timeOffset + note.d * tempo);
+
+                    const shimmer = ctx.createOscillator();
+                    const shimmerGain = ctx.createGain();
+                    shimmer.type = 'sine';
+                    shimmer.frequency.setValueAtTime(note.f * 2, timeOffset);
+                    shimmerGain.gain.setValueAtTime(0.02, timeOffset);
+                    shimmerGain.gain.exponentialRampToValueAtTime(0.001, timeOffset + note.d * tempo * 0.8);
+                    shimmer.connect(shimmerGain);
+                    shimmerGain.connect(ctx.destination);
+                    shimmer.start(timeOffset);
+                    shimmer.stop(timeOffset + note.d * tempo);
+
+                    timeOffset += note.d * tempo;
+                });
+            }
+
+            function playClick() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1000, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.05);
+
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.06);
+            }
+
+            function playError() {
+                if (!enabled) return;
+                init();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc1.type = 'sawtooth';
+                osc2.type = 'sawtooth';
+                osc1.frequency.setValueAtTime(120, ctx.currentTime);
+                osc2.frequency.setValueAtTime(122, ctx.currentTime);
+
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.start();
+                osc2.start();
+                osc1.stop(ctx.currentTime + 0.2);
+                osc2.stop(ctx.currentTime + 0.2);
+            }
+
+            return {
+                toggle, isEnabled, playLaunch, playHum, playCrash, playSplash, playWin, playClick, playError
+            };
+        })();
+    </script>
+
+    <!-- 3. Course Designer / Level Editor Module -->
+    <script>
+        const LevelEditor = (() => {
+            let active = false;
+            let currentTool = "select";
+            let selectedItem = null;
+            let isDragging = false;
+
+            let editorSidebar = null;
+            let nameInput = null;
+            let parInput = null;
+            let toolButtons = [];
+            let exportBtn = null;
+            let importBtn = null;
+            let shareBox = null;
+            let propertiesPanel = null;
+
+            function isOpen() { return active; }
+
+            function enable() {
+                active = true;
+                setupDOM();
+                Game.loadLevel();
+                console.log("Course Designer Mode Enabled.");
+            }
+
+            function disable() {
+                active = false;
+                selectedItem = null;
+                isDragging = false;
+                console.log("Course Designer Mode Disabled.");
+            }
+
+            function setupDOM() {
+                if (editorSidebar) return;
+
+                editorSidebar = document.getElementById("editor-sidebar");
+                nameInput = document.getElementById("editor-level-name");
+                parInput = document.getElementById("editor-level-par");
+                shareBox = document.getElementById("editor-share-box");
+                propertiesPanel = document.getElementById("item-properties-panel");
+
+                nameInput.value = Game.getLevel().name;
+                parInput.value = Game.getLevel().par;
+
+                nameInput.addEventListener("input", (e) => {
+                    Game.getLevel().name = e.target.value;
+                    document.getElementById("level-display").innerText = e.target.value;
+                });
+
+                parInput.addEventListener("input", (e) => {
+                    Game.getLevel().par = parseInt(e.target.value) || 2;
+                    document.getElementById("par-display").innerText = e.target.value;
+                });
+
+                toolButtons = document.querySelectorAll(".btn-tool");
+                toolButtons.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        toolButtons.forEach((b) => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        currentTool = btn.getAttribute("data-tool");
+                        selectedItem = null;
+                        updatePropertiesPanel();
+                        GameAudio.playClick();
+                    });
+                });
+
+                exportBtn = document.getElementById("editor-export-btn");
+                exportBtn.addEventListener("click", exportLevel);
+
+                importBtn = document.getElementById("editor-import-btn");
+                importBtn.addEventListener("click", importLevel);
+            }
+
+            function exportLevel() {
+                const lvl = Game.getLevel();
+                const codeData = {
+                    name: lvl.name || "Custom Course",
+                    par: lvl.par || 2,
+                    ballStart: lvl.ballStart,
+                    flag: lvl.flag,
+                    trees: lvl.trees || [],
+                    sands: lvl.sands || [],
+                    waters: lvl.waters || []
+                };
+                const jsonStr = JSON.stringify(codeData);
+                const b64Str = btoa(unescape(encodeURIComponent(jsonStr)));
+                shareBox.value = b64Str;
+                shareBox.select();
+                document.execCommand("copy");
+                alert("Course code copied!");
+                GameAudio.playWin();
+            }
+
+            function importLevel() {
+                const code = prompt("Paste your Graph Golf Course Code here:");
+                if (!code) return;
+
+                try {
+                    const decoded = decodeURIComponent(escape(atob(code)));
+                    const data = JSON.parse(decoded);
+
+                    if (!data.ballStart || !data.flag) {
+                        throw new Error("Invalid course structure.");
+                    }
+
+                    const customLvl = {
+                        name: data.name || "Imported Course",
+                        par: data.par || 2,
+                        ballStart: data.ballStart,
+                        flag: data.flag,
+                        trees: data.trees || [],
+                        sands: data.sands || [],
+                        waters: data.waters || []
+                    };
+
+                    Game.levels[Game.levels.length - 1] = customLvl;
+                    Game.setLevelIndex(Game.levels.length - 1);
+
+                    setupDOM();
+                    nameInput.value = customLvl.name;
+                    parInput.value = customLvl.par;
+
+                    GameAudio.playWin();
+                    alert("Course loaded!");
+                } catch (e) {
+                    GameAudio.playError();
+                    alert("Failed to load. Error: " + e.message);
+                }
+            }
+
+            function onMouseDown(e, mathPos) {
+                if (!active) return false;
+                const lvl = Game.getLevel();
+                const clickRadius = 0.6;
+
+                if (currentTool !== "select") {
+                    handleEditorPlacement(mathPos);
+                    return true;
+                }
+
+                let dist = Math.sqrt(Math.pow(mathPos.x - lvl.ballStart.x, 2) + Math.pow(mathPos.y - lvl.ballStart.y, 2));
+                if (dist < clickRadius) {
+                    selectedItem = { type: 'ball' };
+                    isDragging = true;
+                    updatePropertiesPanel();
+                    GameAudio.playClick();
+                    return true;
+                }
+
+                dist = Math.sqrt(Math.pow(mathPos.x - lvl.flag.x, 2) + Math.pow(mathPos.y - lvl.flag.y, 2));
+                if (dist < clickRadius) {
+                    selectedItem = { type: 'flag' };
+                    isDragging = true;
+                    updatePropertiesPanel();
+                    GameAudio.playClick();
+                    return true;
+                }
+
+                if (lvl.trees) {
+                    for (let i = 0; i < lvl.trees.length; i++) {
+                        const tree = lvl.trees[i];
+                        dist = Math.sqrt(Math.pow(mathPos.x - tree.x, 2) + Math.pow(mathPos.y - tree.y, 2));
+                        if (dist < clickRadius) {
+                            selectedItem = { type: 'tree', index: i };
+                            isDragging = true;
+                            updatePropertiesPanel();
+                            GameAudio.playClick();
+                            return true;
+                        }
+                    }
+                }
+
+                if (lvl.sands) {
+                    for (let i = 0; i < lvl.sands.length; i++) {
+                        const sand = lvl.sands[i];
+                        dist = Math.sqrt(Math.pow(mathPos.x - sand.x, 2) + Math.pow(mathPos.y - sand.y, 2));
+                        if (dist < clickRadius * 1.5) {
+                            selectedItem = { type: 'sand', index: i };
+                            isDragging = true;
+                            updatePropertiesPanel();
+                            GameAudio.playClick();
+                            return true;
+                        }
+                    }
+                }
+
+                if (lvl.waters) {
+                    for (let i = 0; i < lvl.waters.length; i++) {
+                        const water = lvl.waters[i];
+                        dist = Math.sqrt(Math.pow(mathPos.x - water.x, 2) + Math.pow(mathPos.y - water.y, 2));
+                        if (dist < clickRadius * 1.5) {
+                            selectedItem = { type: 'water', index: i };
+                            isDragging = true;
+                            updatePropertiesPanel();
+                            GameAudio.playClick();
+                            return true;
+                        }
+                    }
+                }
+
+                selectedItem = null;
+                updatePropertiesPanel();
+                return false;
+            }
+
+            function handleEditorPlacement(mathPos) {
+                const lvl = Game.getLevel();
+                const gridSnap = (v) => Math.round(v * 2) / 2;
+
+                if (currentTool === "ball") {
+                    lvl.ballStart.x = gridSnap(mathPos.x);
+                    lvl.ballStart.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                    GameAudio.playClick();
+                } else if (currentTool === "flag") {
+                    lvl.flag.x = gridSnap(mathPos.x);
+                    lvl.flag.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                    GameAudio.playClick();
+                } else if (currentTool === "hill") {
+                    if (!lvl.trees) lvl.trees = [];
+                    lvl.trees.push({ x: gridSnap(mathPos.x), y: gridSnap(mathPos.y) });
+                    Game.loadLevel();
+                    GameAudio.playClick();
+                    selectedItem = { type: 'tree', index: lvl.trees.length - 1 };
+                    triggerToolSwitch("select");
+                } else if (currentTool === "sand") {
+                    if (!lvl.sands) lvl.sands = [];
+                    lvl.sands.push({ x: gridSnap(mathPos.x), y: gridSnap(mathPos.y), r: 2.0 });
+                    Game.loadLevel();
+                    GameAudio.playClick();
+                    selectedItem = { type: 'sand', index: lvl.sands.length - 1 };
+                    triggerToolSwitch("select");
+                } else if (currentTool === "water") {
+                    if (!lvl.waters) lvl.waters = [];
+                    lvl.waters.push({ x: gridSnap(mathPos.x), y: gridSnap(mathPos.y), r: 2.0 });
+                    Game.loadLevel();
+                    GameAudio.playClick();
+                    selectedItem = { type: 'water', index: lvl.waters.length - 1 };
+                    triggerToolSwitch("select");
+                }
+            }
+
+            function triggerToolSwitch(toolName) {
+                toolButtons.forEach((btn) => {
+                    if (btn.getAttribute("data-tool") === toolName) {
+                        btn.classList.add("active");
+                        currentTool = toolName;
+                    } else {
+                        btn.classList.remove("active");
+                    }
+                });
+                updatePropertiesPanel();
+            }
+
+            function onMouseMove(e, mathPos) {
+                if (!active || !isDragging || !selectedItem) return;
+                const lvl = Game.getLevel();
+                const gridSnap = (v) => Math.round(v * 10) / 10;
+
+                if (selectedItem.type === 'ball') {
+                    lvl.ballStart.x = gridSnap(mathPos.x);
+                    lvl.ballStart.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                } else if (selectedItem.type === 'flag') {
+                    lvl.flag.x = gridSnap(mathPos.x);
+                    lvl.flag.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                } else if (selectedItem.type === 'tree') {
+                    const tree = lvl.trees[selectedItem.index];
+                    tree.x = gridSnap(mathPos.x);
+                    tree.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                    updatePropertiesFields();
+                } else if (selectedItem.type === 'sand') {
+                    const sand = lvl.sands[selectedItem.index];
+                    sand.x = gridSnap(mathPos.x);
+                    sand.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                    updatePropertiesFields();
+                } else if (selectedItem.type === 'water') {
+                    const water = lvl.waters[selectedItem.index];
+                    water.x = gridSnap(mathPos.x);
+                    water.y = gridSnap(mathPos.y);
+                    Game.loadLevel();
+                    updatePropertiesFields();
+                }
+            }
+
+            function onMouseUp(e) { isDragging = false; }
+
+            function updatePropertiesPanel() {
+                if (!selectedItem) {
+                    propertiesPanel.classList.add("hidden");
+                    return;
+                }
+                propertiesPanel.classList.remove("hidden");
+                updatePropertiesFields();
+            }
+
+            function updatePropertiesFields() {
+                const fieldsDiv = document.getElementById("editor-properties-fields");
+                fieldsDiv.innerHTML = "";
+                const lvl = Game.getLevel();
+
+                if (selectedItem.type === 'tree') {
+                    const index = selectedItem.index;
+                    const tree = lvl.trees[index];
+                    fieldsDiv.innerHTML = `
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Tree X</label>
+                                <input type="number" step="0.1" id="prop-tree-x" value="${tree.x.toFixed(1)}">
+                            </div>
+                            <div class="input-group">
+                                <label>Tree Y</label>
+                                <input type="number" step="0.1" id="prop-tree-y" value="${tree.y.toFixed(1)}">
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-full btn-sm" id="prop-delete-btn">DELETE TREE</button>
+                    `;
+                    document.getElementById("prop-tree-x").addEventListener("input", (e) => {
+                        tree.x = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-tree-y").addEventListener("input", (e) => {
+                        tree.y = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-delete-btn").addEventListener("click", () => {
+                        lvl.trees.splice(index, 1);
+                        selectedItem = null;
+                        updatePropertiesPanel();
+                        Game.loadLevel();
+                        GameAudio.playError();
+                    });
+                } else if (selectedItem.type === 'sand') {
+                    const index = selectedItem.index;
+                    const sand = lvl.sands[index];
+                    fieldsDiv.innerHTML = `
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Sand X</label>
+                                <input type="number" step="0.1" id="prop-sand-x" value="${sand.x.toFixed(1)}">
+                            </div>
+                            <div class="input-group">
+                                <label>Radius R</label>
+                                <input type="number" step="0.1" min="0.5" id="prop-sand-r" value="${sand.r.toFixed(1)}">
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-full btn-sm" id="prop-delete-btn">DELETE SAND</button>
+                    `;
+                    document.getElementById("prop-sand-x").addEventListener("input", (e) => {
+                        sand.x = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-sand-r").addEventListener("input", (e) => {
+                        sand.r = Math.max(0.5, parseFloat(e.target.value) || 1);
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-delete-btn").addEventListener("click", () => {
+                        lvl.sands.splice(index, 1);
+                        selectedItem = null;
+                        updatePropertiesPanel();
+                        Game.loadLevel();
+                        GameAudio.playError();
+                    });
+                } else if (selectedItem.type === 'water') {
+                    const index = selectedItem.index;
+                    const water = lvl.waters[index];
+                    fieldsDiv.innerHTML = `
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Water X</label>
+                                <input type="number" step="0.1" id="prop-water-x" value="${water.x.toFixed(1)}">
+                            </div>
+                            <div class="input-group">
+                                <label>Radius R</label>
+                                <input type="number" step="0.1" min="0.5" id="prop-water-r" value="${water.r.toFixed(1)}">
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-full btn-sm" id="prop-delete-btn">DELETE WATER</button>
+                    `;
+                    document.getElementById("prop-water-x").addEventListener("input", (e) => {
+                        water.x = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-water-r").addEventListener("input", (e) => {
+                        water.r = Math.max(0.5, parseFloat(e.target.value) || 1);
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-delete-btn").addEventListener("click", () => {
+                        lvl.waters.splice(index, 1);
+                        selectedItem = null;
+                        updatePropertiesPanel();
+                        Game.loadLevel();
+                        GameAudio.playError();
+                    });
+                } else if (selectedItem.type === 'ball') {
+                    fieldsDiv.innerHTML = `
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Ball X</label>
+                                <input type="number" step="0.5" id="prop-ball-x" value="${lvl.ballStart.x}">
+                            </div>
+                            <div class="input-group">
+                                <label>Ball Y</label>
+                                <input type="number" step="0.5" id="prop-ball-y" value="${lvl.ballStart.y}">
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById("prop-ball-x").addEventListener("input", (e) => {
+                        lvl.ballStart.x = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-ball-y").addEventListener("input", (e) => {
+                        lvl.ballStart.y = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                } else if (selectedItem.type === 'flag') {
+                    fieldsDiv.innerHTML = `
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Flag X</label>
+                                <input type="number" step="0.5" id="prop-flag-x" value="${lvl.flag.x}">
+                            </div>
+                            <div class="input-group">
+                                <label>Flag Y</label>
+                                <input type="number" step="0.5" id="prop-flag-y" value="${lvl.flag.y}">
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById("prop-flag-x").addEventListener("input", (e) => {
+                        lvl.flag.x = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                    document.getElementById("prop-flag-y").addEventListener("input", (e) => {
+                        lvl.flag.y = parseFloat(e.target.value) || 0;
+                        Game.loadLevel();
+                    });
+                }
+            }
+
+            function draw(ctx, mathToScreen) {
+                if (!active) return;
+                const lvl = Game.getLevel();
+
+                const sBall = mathToScreen(lvl.ballStart.x, lvl.ballStart.y);
+                ctx.strokeStyle = '#f9d423';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 2]);
+                ctx.beginPath();
+                ctx.arc(sBall.x, sBall.y, 12, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const sFlag = mathToScreen(lvl.flag.x, lvl.flag.y);
+                ctx.strokeStyle = '#ff0033';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 2]);
+                ctx.beginPath();
+                ctx.arc(sFlag.x, sFlag.y, 12, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                if (lvl.trees) {
+                    lvl.trees.forEach((tree, idx) => {
+                        const isSel = selectedItem && selectedItem.type === 'tree' && selectedItem.index === idx;
+                        if (isSel) {
+                            const sPos = mathToScreen(tree.x, tree.y);
+                            ctx.strokeStyle = '#f9d423';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(sPos.x, sPos.y - 12, 18, 0, 2 * Math.PI);
+                            ctx.stroke();
+                        }
+                    });
+                }
+
+                if (lvl.sands) {
+                    lvl.sands.forEach((sand, idx) => {
+                        const isSel = selectedItem && selectedItem.type === 'sand' && selectedItem.index === idx;
+                        if (isSel) {
+                            const sPos = mathToScreen(sand.x, sand.y);
+                            ctx.strokeStyle = '#f9d423';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(sPos.x, sPos.y, sand.r * Game.zoom, 0, 2 * Math.PI);
+                            ctx.stroke();
+                        }
+                    });
+                }
+
+                if (lvl.waters) {
+                    lvl.waters.forEach((water, idx) => {
+                        const isSel = selectedItem && selectedItem.type === 'water' && selectedItem.index === idx;
+                        if (isSel) {
+                            const sPos = mathToScreen(water.x, water.y);
+                            ctx.strokeStyle = '#f9d423';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(sPos.x, sPos.y, water.r * Game.zoom, 0, 2 * Math.PI);
+                            ctx.stroke();
+                        }
+                    });
+                }
+            }
+
+            return { enable, disable, isOpen, onMouseDown, onMouseMove, onMouseUp, draw };
+        })();
+    </script>
+
+    <!-- 4. Core Game Engine Module -->
+    <script>
+        const Game = (() => {
+            let canvas = null;
+            let ctx = null;
+
+            let miniMapCanvas = null;
+            let miniMapCtx = null;
+            let overviewCanvas = null;
+            let overviewCtx = null;
+
+            let zoom = 32;
+            let pan = { x: 0, y: 0 };
+            let isDragging = false;
+            let dragStart = { x: 0, y: 0 };
+            let panStart = { x: 0, y: 0 };
+
+            let currentLevelIndex = 0;
+            let strokes = 0;
+            let accuracy = 0;
+            let score = 0;
+            let gameState = "aiming";
+
+            let gameMode = 'easy'; // 'easy' shows curve preview, 'hard' hides it
+
+            let currentExpressionStr = "";
+            let compiledFunction = null;
+            let ball = { x: 0, y: 0, vx: 0, vy: 0 };
+            let flag = { x: 8, y: 2 };
+            
+            let launchProgress = 0;
+            let ballLaunchStartX = 0;
+            let ballLaunchStartY = 0;
+            let trail = [];
+            let particles = [];
+            let splashParticles = [];
+            let humSound = null;
+
+            const MATH_SYMBOLS = ['√x', 'π', '∫', 'sin²', 'dy/dx', 'Σ', 'λ', 'θ', 'f(x)', 'lim', '∞', 'cos', 'dx', 'e'];
+
+            let levels = [
+                {
+                    name: "Course 1: Sand & Water",
+                    par: 1,
+                    ballStart: { x: -8, y: 0 },
+                    flag: { x: 8, y: 2 },
+                    sands: [
+                        { x: -2, y: 2.2, r: 2.0 }
+                    ],
+                    waters: [
+                        { x: 2, y: -2.2, r: 2.0 }
+                    ],
+                    trees: [
+                        { x: -5, y: 3 },
+                        { x: -6, y: 2 },
+                        { x: -6, y: -2 },
+                        { x: -5, y: -3 },
+                        { x: 3, y: 3.2 },
+                        { x: 4, y: 2.2 },
+                        { x: 5, y: -3 },
+                        { x: 6, y: -2 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 2: Wavy Fairway",
+                    par: 2,
+                    ballStart: { x: -9, y: -2 },
+                    flag: { x: 9, y: 2 },
+                    sands: [
+                        { x: -4, y: 2, r: 1.8 }
+                    ],
+                    waters: [
+                        { x: 1, y: -2, r: 2.2 }
+                    ],
+                    trees: [
+                        { x: -2, y: -2.5 },
+                        { x: 2.5, y: 2.2 },
+                        { x: 4, y: 3.2 },
+                        { x: -7, y: 1 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 3: Forest Gap",
+                    par: 2,
+                    ballStart: { x: -9, y: 0 },
+                    flag: { x: 9, y: 0 },
+                    sands: [],
+                    waters: [
+                        { x: -1, y: -2.5, r: 1.8 },
+                        { x: 3, y: 2.5, r: 1.8 }
+                    ],
+                    trees: [
+                        { x: 0, y: 0.5 },
+                        { x: 0, y: 1.5 },
+                        { x: 0, y: -1.5 },
+                        { x: 0, y: -2.5 },
+                        { x: 1, y: 4 },
+                        { x: -1, y: -4 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 4: Maze Traps",
+                    par: 3,
+                    ballStart: { x: -8, y: -3 },
+                    flag: { x: 8, y: 3 },
+                    sands: [
+                        { x: -4, y: -1, r: 1.6 },
+                        { x: 4, y: 1, r: 1.6 }
+                    ],
+                    waters: [
+                        { x: 0, y: 0, r: 1.8 }
+                    ],
+                    trees: [
+                        { x: -3, y: 2.5 },
+                        { x: 3, y: -2.5 },
+                        { x: -7, y: 1 },
+                        { x: 7, y: -1 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 5: Ledge Leap",
+                    par: 3,
+                    ballStart: { x: -8, y: 4 },
+                    flag: { x: 8, y: -3 },
+                    sands: [
+                        { x: -1, y: 1, r: 2.0 }
+                    ],
+                    waters: [
+                        { x: 4, y: -2, r: 2.2 }
+                    ],
+                    trees: [
+                        { x: 2, y: 2 },
+                        { x: -5, y: -1 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 6: Needle's Eye",
+                    par: 3,
+                    ballStart: { x: -9, y: 0 },
+                    flag: { x: 9, y: 1 },
+                    sands: [],
+                    waters: [
+                        { x: 0, y: 0, r: 2.2 }
+                    ],
+                    trees: [
+                        { x: -4, y: 4 }, { x: -4, y: 3 }, { x: -4, y: 2 }, { x: -4, y: -1 }, { x: -4, y: -2 }, { x: -4, y: -3 },
+                        { x: 4, y: 4 }, { x: 4, y: 3 }, { x: 4, y: 1.5 }, { x: 4, y: 0.5 }, { x: 4, y: -1.5 }, { x: 4, y: -3 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 7: Archipelago Hop",
+                    par: 4,
+                    ballStart: { x: -10, y: -3 },
+                    flag: { x: 10, y: 3 },
+                    sands: [
+                        { x: -3, y: 3, r: 1.8 },
+                        { x: 3, y: -3, r: 1.8 },
+                        { x: 8, y: 1, r: 1.5 }
+                    ],
+                    waters: [
+                        { x: -6, y: -1, r: 2.5 },
+                        { x: 0, y: 1, r: 2.8 },
+                        { x: 6, y: -2, r: 2.5 }
+                    ],
+                    trees: [
+                        { x: -1, y: -3 },
+                        { x: 1, y: 3 },
+                        { x: -8, y: 1 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 8: Double Minefield",
+                    par: 4,
+                    ballStart: { x: -9, y: 4 },
+                    flag: { x: 9, y: -4 },
+                    sands: [
+                        { x: -5, y: 2, r: 2.0 },
+                        { x: 5, y: -2, r: 2.0 }
+                    ],
+                    waters: [
+                        { x: 6, y: -4, r: 2.2 }
+                    ],
+                    trees: [
+                        { x: -2, y: 0 },
+                        { x: 0, y: -2 },
+                        { x: 2, y: 0 },
+                        { x: -4, y: -2 },
+                        { x: 4, y: 2 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 9: Trig Slalom",
+                    par: 4,
+                    ballStart: { x: -10, y: 0 },
+                    flag: { x: 10, y: 0 },
+                    sands: [
+                        { x: -4, y: -2.5, r: 1.8 },
+                        { x: 2, y: 2.5, r: 1.8 },
+                        { x: 8, y: -2, r: 1.8 }
+                    ],
+                    waters: [
+                        { x: -7, y: 2, r: 2.0 },
+                        { x: -1, y: -3, r: 2.2 },
+                        { x: 5, y: 3, r: 2.2 }
+                    ],
+                    trees: [
+                        { x: -7, y: -2 },
+                        { x: -1, y: 2 },
+                        { x: 5, y: -2 },
+                        { x: 0, y: 0 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 10: Grand Master",
+                    par: 5,
+                    ballStart: { x: -11, y: -4 },
+                    flag: { x: 11, y: 4 },
+                    sands: [
+                        { x: 7, y: 2, r: 2.2 },
+                        { x: 7, y: 6, r: 2.0 }
+                    ],
+                    waters: [
+                        { x: 0, y: 0, r: 3.5 },
+                        { x: -8, y: -1, r: 2.0 }
+                    ],
+                    trees: [
+                        { x: -6, y: -1 }, { x: -6, y: -3 }, { x: -6, y: -6 },
+                        { x: 10, y: 6 }, { x: 10, y: 2 }, { x: 12, y: 4 }, { x: 8, y: 4 }
+                    ],
+                    ceilings: []
+                },
+                {
+                    name: "Course 11: Sandbox (Custom)",
+                    par: 2,
+                    ballStart: { x: -8, y: 0 },
+                    flag: { x: 8, y: 0 },
+                    sands: [],
+                    waters: [],
+                    trees: [],
+                    ceilings: []
+                }
+            ];
+
+            function getLevel() { return levels[currentLevelIndex]; }
+
+            function setLevelIndex(idx) {
+                currentLevelIndex = idx;
+                loadLevel();
+            }
+
+            function init() {
+                canvas = document.getElementById("game-canvas");
+                ctx = canvas.getContext("2d");
+
+                miniMapCanvas = document.getElementById("mini-map-canvas");
+                miniMapCtx = miniMapCanvas.getContext("2d");
+                overviewCanvas = document.getElementById("course-overview-canvas");
+                overviewCtx = overviewCanvas.getContext("2d");
+
+                resizeCanvas();
+                window.addEventListener("resize", resizeCanvas);
+
+                canvas.addEventListener("mousedown", onMouseDown);
+                window.addEventListener("mousemove", onMouseMove);
+                window.addEventListener("mouseup", onMouseUp);
+                canvas.addEventListener("wheel", onWheel);
+
+                setupUI();
+                setupTutorial();
+                loadLevel();
+
+                requestAnimationFrame(updateLoop);
+            }
+
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                const parent = canvas.parentElement;
+                const width = parent.clientWidth || window.innerWidth - 300;
+                const height = parent.clientHeight || window.innerHeight - 90;
+                
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.scale(dpr, dpr);
+                canvas.style.width = width + "px";
+                canvas.style.height = height + "px";
+
+                pan.x = 0;
+                pan.y = 0;
+            }
+
+            function mathToScreen(x, y) {
+                const screenCenterX = canvas.width / (2 * (window.devicePixelRatio || 1)) + pan.x;
+                const screenCenterY = canvas.height / (2 * (window.devicePixelRatio || 1)) + pan.y;
+                return {
+                    x: screenCenterX + x * zoom,
+                    y: screenCenterY - y * zoom
+                };
+            }
+
+            function screenToMath(sx, sy) {
+                const screenCenterX = canvas.width / (2 * (window.devicePixelRatio || 1)) + pan.x;
+                const screenCenterY = canvas.height / (2 * (window.devicePixelRatio || 1)) + pan.y;
+                return {
+                    x: (sx - screenCenterX) / zoom,
+                    y: -(sy - screenCenterY) / zoom
+                };
+            }
+
+            function onMouseDown(e) {
+                if (LevelEditor.isOpen() && LevelEditor.onMouseDown(e, screenToMath(e.offsetX, e.offsetY))) {
+                    return;
+                }
+                isDragging = true;
+                dragStart.x = e.clientX;
+                dragStart.y = e.clientY;
+                panStart.x = pan.x;
+                panStart.y = pan.y;
+                canvas.style.cursor = "grabbing";
+            }
+
+            function onMouseMove(e) {
+                const mPos = { x: e.offsetX, y: e.offsetY };
+                const mathPos = screenToMath(mPos.x, mPos.y);
+                document.getElementById("cursor-math-coord").innerText = `x: ${mathPos.x.toFixed(2)}, y: ${mathPos.y.toFixed(2)}`;
+
+                if (LevelEditor.isOpen()) {
+                    LevelEditor.onMouseMove(e, mathPos);
+                }
+
+                if (!isDragging) return;
+                const dx = e.clientX - dragStart.x;
+                const dy = e.clientY - dragStart.y;
+                pan.x = panStart.x + dx;
+                pan.y = panStart.y + dy;
+            }
+
+            function onMouseUp(e) {
+                isDragging = false;
+                canvas.style.cursor = "grab";
+                if (LevelEditor.isOpen()) {
+                    LevelEditor.onMouseUp(e);
+                }
+            }
+
+            function onWheel(e) {
+                e.preventDefault();
+                const zoomIntensity = 0.1;
+                const mouseMathBefore = screenToMath(e.offsetX, e.offsetY);
+
+                if (e.deltaY < 0) {
+                    zoom = Math.min(100, zoom * (1 + zoomIntensity));
+                } else {
+                    zoom = Math.max(12, zoom * (1 - zoomIntensity));
+                }
+
+                pan.x = e.offsetX - (canvas.width / (2 * (window.devicePixelRatio || 1))) - mouseMathBefore.x * zoom;
+                pan.y = e.offsetY - (canvas.height / (2 * (window.devicePixelRatio || 1))) + mouseMathBefore.y * zoom;
+            }
+
+            function loadLevel() {
+                const lvl = getLevel();
+                if (!lvl) return;
+
+                strokes = 0;
+                accuracy = 0;
+                score = 0;
+                updateScoreboard();
+                
+                gameState = "aiming";
+                launchProgress = 0;
+                trail = [];
+                particles = [];
+                splashParticles = [];
+
+                ball.x = lvl.ballStart.x;
+                ball.y = lvl.ballStart.y;
+                ballLaunchStartX = lvl.ballStart.x;
+                ballLaunchStartY = lvl.ballStart.y;
+                ball.vx = 0;
+                ball.vy = 0;
+
+                flag.x = lvl.flag.x;
+                flag.y = lvl.flag.y;
+
+                resetView();
+
+                document.getElementById("par-display").innerText = lvl.par;
+                document.getElementById("level-select").value = currentLevelIndex;
+                document.getElementById("completion-modal").classList.add("hidden");
+                document.getElementById("formula-validation").classList.add("hidden");
+
+                if (currentLevelIndex === 10) {
+                    showHUDMessage("🎨 SANDBOX MODE — Click the Pencil icon to design your course!");
+                }
+
+                validateFormula();
+            }
+
+            function resetView() {
+                zoom = 32;
+                const lvl = getLevel();
+                // Center view on current ball position and flag
+                const centerOffset = (flag.x + ball.x) / 2;
+                const centerYOffset = (flag.y + ball.y) / 2;
+                pan.x = -centerOffset * zoom;
+                pan.y = centerYOffset * zoom;
+            }
+
+            function setupTutorial() {
+                const TOTAL_STEPS = 5;
+                let currentStep = 0;
+                let tutorSelectedMode = 'easy'; // tracked inside tutorial
+
+                // Build dots
+                const dotsEl = document.getElementById("tutor-dots");
+                dotsEl.innerHTML = "";
+                for (let i = 0; i < TOTAL_STEPS; i++) {
+                    const dot = document.createElement("div");
+                    dot.className = "tutor-dot" + (i === 0 ? " active" : "");
+                    dotsEl.appendChild(dot);
+                }
+
+                // Wire up mode card clicks inside the tutorial
+                const pickEasy = document.getElementById("tutor-pick-easy");
+                const pickHard = document.getElementById("tutor-pick-hard");
+                if (pickEasy && pickHard) {
+                    pickEasy.addEventListener("click", () => {
+                        tutorSelectedMode = 'easy';
+                        pickEasy.classList.add("selected-easy");
+                        pickHard.classList.remove("selected-hard");
+                    });
+                    pickHard.addEventListener("click", () => {
+                        tutorSelectedMode = 'hard';
+                        pickHard.classList.add("selected-hard");
+                        pickEasy.classList.remove("selected-easy");
+                    });
+                }
+
+                function showStep(n) {
+                    document.querySelectorAll(".tutor-step").forEach((el) => {
+                        el.classList.remove("active");
+                    });
+                    const stepEl = document.getElementById("tutor-step-" + n);
+                    if (stepEl) stepEl.classList.add("active");
+
+                    const dots = dotsEl.querySelectorAll(".tutor-dot");
+                    dots.forEach((dot, i) => {
+                        dot.classList.remove("active", "done");
+                        if (i < n) dot.classList.add("done");
+                        else if (i === n) dot.classList.add("active");
+                    });
+
+                    const nextBtn = document.getElementById("tutor-next-btn");
+                    nextBtn.innerText = n >= TOTAL_STEPS - 1 ? "Play! ⛳" : "Next →";
+                }
+
+                function closeTutorial() {
+                    // Apply the mode chosen in the tutorial
+                    setMode(tutorSelectedMode);
+
+                    const overlay = document.getElementById("tutorial-overlay");
+                    overlay.style.transition = "opacity 0.4s";
+                    overlay.style.opacity = "0";
+                    setTimeout(() => overlay.remove(), 400);
+
+                    // Pre-fill starter formula
+                    const demoInput = document.getElementById("formula-input");
+                    if (!demoInput.value.trim()) {
+                        demoInput.value = "-0.1*x^2 + 2";
+                        validateFormula();
+                    }
+                }
+
+                document.getElementById("tutor-next-btn").addEventListener("click", () => {
+                    if (currentStep >= TOTAL_STEPS - 1) {
+                        closeTutorial();
+                    } else {
+                        currentStep++;
+                        showStep(currentStep);
+                    }
+                });
+
+                document.getElementById("tutor-skip-btn").addEventListener("click", closeTutorial);
+
+                const dots = dotsEl.querySelectorAll(".tutor-dot");
+                dots.forEach((dot, i) => {
+                    dot.style.cursor = "pointer";
+                    dot.addEventListener("click", () => {
+                        currentStep = i;
+                        showStep(currentStep);
+                    });
+                });
+            }
+
+            function setMode(mode) {
+                gameMode = mode;
+                const easyBtn = document.getElementById("mode-easy-btn");
+                const hardBtn = document.getElementById("mode-hard-btn");
+                if (mode === 'easy') {
+                    easyBtn.classList.add("active-easy");
+                    easyBtn.classList.remove("active-hard");
+                    hardBtn.classList.remove("active-easy", "active-hard");
+                    showHUDMessage("🟢 EASY MODE — curve preview ON");
+                } else {
+                    hardBtn.classList.add("active-hard");
+                    hardBtn.classList.remove("active-easy");
+                    easyBtn.classList.remove("active-easy", "active-hard");
+                    showHUDMessage("🔴 HARD MODE — no preview line!");
+                }
+            }
+
+            function setupUI() {
+                const fInput = document.getElementById("formula-input");
+                fInput.addEventListener("input", validateFormula);
+                fInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        launchBall();
+                    }
+                });
+
+                document.getElementById("launch-btn").addEventListener("click", launchBall);
+
+                document.getElementById("help-toggle").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    document.getElementById("help-sidebar").classList.toggle("open");
+                });
+                document.getElementById("close-help").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    document.getElementById("help-sidebar").classList.remove("open");
+                });
+
+                document.getElementById("editor-toggle").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    const isOpen = document.getElementById("editor-sidebar").classList.toggle("open");
+                    if (isOpen) {
+                        LevelEditor.enable();
+                    } else {
+                        LevelEditor.disable();
+                    }
+                });
+                document.getElementById("close-editor").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    document.getElementById("editor-sidebar").classList.remove("open");
+                    LevelEditor.disable();
+                });
+
+                document.getElementById("zoom-in-btn").addEventListener("click", () => { zoom = Math.min(100, zoom * 1.2); GameAudio.playClick(); });
+                document.getElementById("zoom-out-btn").addEventListener("click", () => { zoom = Math.max(12, zoom * 0.85); GameAudio.playClick(); });
+                document.getElementById("zoom-reset-btn").addEventListener("click", () => { resetView(); GameAudio.playClick(); });
+
+                document.getElementById("level-select").addEventListener("change", (e) => {
+                    GameAudio.playClick();
+                    setLevelIndex(parseInt(e.target.value));
+                });
+
+                document.getElementById("mode-easy-btn").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    setMode('easy');
+                });
+
+                document.getElementById("mode-hard-btn").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    setMode('hard');
+                });
+
+                document.getElementById("reset-level-btn").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    loadLevel();
+                });
+
+                document.getElementById("next-level-btn").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    if (currentLevelIndex < levels.length - 1) {
+                        setLevelIndex(currentLevelIndex + 1);
+                    } else {
+                        setLevelIndex(0);
+                    }
+                });
+                
+                document.getElementById("modal-restart-btn").addEventListener("click", () => {
+                    GameAudio.playClick();
+                    loadLevel();
+                });
+
+                const audioBtn = document.getElementById("audio-toggle");
+                audioBtn.addEventListener("click", () => {
+                    const newState = !GameAudio.isEnabled();
+                    GameAudio.toggle(newState);
+                    document.getElementById("volume-on-icon").classList.toggle("hidden", !newState);
+                    document.getElementById("volume-off-icon").classList.toggle("hidden", newState);
+                    if (newState) GameAudio.playClick();
+                });
+            }
+
+            function validateFormula() {
+                const val = document.getElementById("formula-input").value;
+                const formattedPreview = document.getElementById("formatted-preview");
+                const valHint = document.getElementById("formula-validation");
+
+                currentExpressionStr = val;
+
+                if (!val.trim()) {
+                    formattedPreview.innerText = "y = f(x)";
+                    compiledFunction = null;
+                    valHint.classList.add("hidden");
+                    return;
+                }
+
+                try {
+                    compiledFunction = MathParser.compile(val);
+                    formattedPreview.innerText = MathParser.format(val);
+                    valHint.classList.add("hidden");
+                } catch (e) {
+                    compiledFunction = null;
+                    formattedPreview.innerText = "y = [invalid]";
+                    valHint.innerText = e.message;
+                    valHint.classList.remove("hidden");
+                }
+            }
+
+            function calculateMathemagicsScore(inputStr) {
+                if (!inputStr) return 0;
+                let points = 50;
+                
+                const addMatches = (inputStr.match(/[+\-*/]/g) || []).length;
+                points += addMatches * 5;
+
+                const powerMatches = (inputStr.match(/\^/g) || []).length;
+                points += powerMatches * 15;
+
+                const funcMatches = (inputStr.match(/(sin|cos|tan|sqrt|abs|log|ln)/g) || []).length;
+                points += funcMatches * 25;
+
+                points *= (currentLevelIndex + 1);
+                return Math.round(points);
+            }
+
+            function launchBall() {
+                // If already flying, cancel the current shot and re-launch from current ball pos
+                if (gameState === "launching" || gameState === "resetting") {
+                    if (humSound) humSound.stop();
+                    gameState = "aiming";
+                    launchProgress = 0;
+                    trail = [];
+                }
+
+                // Completed state — do nothing, wait for modal interaction
+                if (gameState === "completed") return;
+
+                validateFormula();
+                if (!compiledFunction) {
+                    GameAudio.playError();
+                    showHUDMessage("Invalid function! Fix formula syntax.");
+                    return;
+                }
+
+                const yStart = compiledFunction.evaluate(ball.x);
+                if (isNaN(yStart)) {
+                    GameAudio.playError();
+                    showHUDMessage("Undefined at start: x = " + ball.x.toFixed(2));
+                    return;
+                }
+
+                // Snap ball to curve if it's close enough, or offset the function
+                const offsetVal = ball.y - yStart;
+                if (Math.abs(offsetVal) > 0.5) {
+                    showHUDMessage(`Curve offset: ${offsetVal.toFixed(2)} — snapping ball`);
+                    const originalEval = compiledFunction.evaluate;
+                    compiledFunction.evaluate = (x) => originalEval(x) + offsetVal;
+                }
+
+                gameState = "launching";
+                launchProgress = 0;
+                ballLaunchStartX = ball.x;
+                ballLaunchStartY = ball.y;
+                strokes++;
+                score = calculateMathemagicsScore(currentExpressionStr);
+                updateScoreboard();
+                trail = [];
+
+                GameAudio.playLaunch();
+                humSound = GameAudio.playHum(220);
+            }
+
+            function showHUDMessage(msg) {
+                const hud = document.getElementById("hud-message");
+                hud.innerText = msg;
+                hud.classList.add("visible");
+                setTimeout(() => {
+                    hud.classList.remove("visible");
+                }, 3000);
+            }
+
+            function updateScoreboard() {
+                document.getElementById("strokes-display").innerText = strokes;
+                document.getElementById("accuracy-display").innerText = accuracy + "%";
+                document.getElementById("score-display").innerText = score + " pts";
+            }
+
+            function spawnConfetti(x, y) {
+                for (let i = 0; i < 60; i++) {
+                    particles.push({
+                        x: x, y: y,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 0.25) * 8,
+                        color: ['#ff007f', '#f9d423', '#2ce69b', '#ffffff', '#00f2fe'][Math.floor(Math.random() * 5)],
+                        size: Math.random() * 3 + 2,
+                        life: 1.0,
+                        decay: Math.random() * 0.02 + 0.015
+                    });
+                }
+            }
+
+            function spawnSplash(x, y) {
+                for (let i = 0; i < 25; i++) {
+                    splashParticles.push({
+                        x: x, y: y,
+                        vx: (Math.random() - 0.5) * 2.5,
+                        vy: Math.random() * 4 + 1.5,
+                        size: Math.random() * 2 + 1.5,
+                        alpha: 1.0,
+                        decay: Math.random() * 0.06 + 0.04
+                    });
+                }
+            }
+
+            function triggerRest(reason) {
+                gameState = "aiming";
+                if (humSound) humSound.stop();
+                GameAudio.playCrash();
+                showHUDMessage(reason + " Play next stroke.");
+                launchProgress = 0;
+                // Update the launch start to current ball position for next shot
+                ballLaunchStartX = ball.x;
+                ballLaunchStartY = ball.y;
+            }
+
+            function updatePhysics() {
+                if (gameState !== "launching") return;
+
+                const lvl = getLevel();
+                const speed = 0.12;
+                launchProgress += speed;
+
+                const newX = ballLaunchStartX + launchProgress;
+                const newY = compiledFunction.evaluate(newX);
+
+                // Catch non-finite values (NaN, Infinity, -Infinity from division by zero, log(0), asymptotes)
+                if (!Number.isFinite(newY)) {
+                    if (humSound) humSound.stop();
+                    humSound = null;
+                    ball.x = ballLaunchStartX;
+                    ball.y = ballLaunchStartY;
+                    gameState = "aiming";
+                    launchProgress = 0;
+                    trail = [];
+                    showHUDMessage("Undefined math value (NaN / ∞) — shot cancelled!");
+                    GameAudio.playCrash();
+                    return;
+                }
+
+                if (humSound) {
+                    const slope = (newY - ball.y) / (newX - ball.x + 0.001);
+                    const targetFreq = 220 + Math.min(500, Math.max(-120, slope * 65));
+                    humSound.updateFrequency(targetFreq);
+                }
+
+                trail.push({ x: ball.x, y: ball.y });
+                if (trail.length > 80) trail.shift();
+
+                ball.x = newX;
+                ball.y = newY;
+
+                const distToHole = Math.sqrt(Math.pow(ball.x - flag.x, 2) + Math.pow(ball.y - flag.y, 2));
+                const totalStartDist = Math.sqrt(Math.pow(lvl.ballStart.x - flag.x, 2) + Math.pow(lvl.ballStart.y - flag.y, 2));
+                accuracy = Math.max(0, Math.min(99, Math.round(100 * (1 - distToHole / totalStartDist))));
+                updateScoreboard();
+
+                // Win condition — must check before bounds
+                if (distToHole < 0.45) {
+                    accuracy = 100;
+                    score += 100;
+                    updateScoreboard();
+                    triggerWin();
+                    return;
+                }
+
+                // Hard out-of-bounds: too far right, too far left, or too far vertically
+                const xLimit = Math.max(flag.x, lvl.ballStart.x) + 14;
+                const xLimitLeft = Math.min(flag.x, lvl.ballStart.x) - 14;
+                const yLimit = 16;
+                if (ball.x > xLimit || ball.x < xLimitLeft || Math.abs(ball.y) > yLimit) {
+                    if (humSound) humSound.stop();
+                    humSound = null;
+                    ball.x = ballLaunchStartX;
+                    ball.y = ballLaunchStartY;
+                    gameState = "aiming";
+                    launchProgress = 0;
+                    trail = [];
+                    showHUDMessage("Missed! Try a different equation.");
+                    GameAudio.playCrash();
+                    return;
+                }
+
+                // Only check tree and sand collisions after ball has left starting zone
+                if (launchProgress > 0.5) {
+                    if (lvl.trees) {
+                        for (let tree of lvl.trees) {
+                            const dist = Math.sqrt(Math.pow(ball.x - tree.x, 2) + Math.pow(ball.y - tree.y, 2));
+                            if (dist < 0.7) {
+                                triggerRest("Hit a tree!");
+                                return;
+                            }
+                        }
+                    }
+
+                    if (lvl.sands) {
+                        for (let sand of lvl.sands) {
+                            const dist = Math.sqrt(Math.pow(ball.x - sand.x, 2) + Math.pow(ball.y - sand.y, 2));
+                            if (dist < sand.r) {
+                                triggerRest("Trapped in Sand!");
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                if (lvl.waters) {
+                    for (let water of lvl.waters) {
+                        const dist = Math.sqrt(Math.pow(ball.x - water.x, 2) + Math.pow(ball.y - water.y, 2));
+                        if (dist < water.r) {
+                            triggerSplash(ball.x, ball.y);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            function triggerWin() {
+                gameState = "completed";
+                if (humSound) humSound.stop();
+
+                GameAudio.playWin();
+                spawnConfetti(ball.x, ball.y);
+
+                document.getElementById("modal-strokes").innerText = strokes;
+                document.getElementById("modal-par").innerText = getLevel().par;
+
+                const par = getLevel().par;
+                const diff = strokes - par;
+                document.getElementById("completion-title").innerText = diff <= 0 ? "EXCELLENT!" : "SUCCESS!";
+                document.getElementById("completion-subtitle").innerText = `Cleared in ${strokes} strokes. Mathemagics: ${score} pts.`;
+
+                setTimeout(() => {
+                    document.getElementById("completion-modal").classList.remove("hidden");
+                }, 800);
+            }
+
+            function triggerFail(reason) {
+                gameState = "resetting";
+                if (humSound) humSound.stop();
+
+                GameAudio.playCrash();
+                showHUDMessage(reason);
+                setTimeout(loadLevel, 1200);
+            }
+
+            function triggerSplash(x, y) {
+                gameState = "resetting";
+                if (humSound) humSound.stop();
+
+                GameAudio.playSplash();
+                showHUDMessage("SPLASH! Penalty Drop.");
+                spawnSplash(x, y);
+                setTimeout(() => {
+                    ball.x = ballLaunchStartX;
+                    ball.y = ballLaunchStartY;
+                    gameState = "aiming";
+                    launchProgress = 0;
+                    trail = [];
+                    validateFormula();
+                }, 1200);
+            }
+
+            function draw() {
+                if (!canvas) return;
+                ctx.fillStyle = '#135c32';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                drawGridLines();
+                drawSands(ctx, mathToScreen, zoom);
+                drawWaters(ctx, mathToScreen, zoom);
+                drawFlag(ctx, mathToScreen);
+                drawTrees(ctx, mathToScreen, zoom);
+
+                if (gameState === "aiming" && compiledFunction && gameMode === 'easy') {
+                    drawCurvePreview();
+                }
+
+                drawTrail();
+                drawParticles();
+                drawBall();
+
+                if (LevelEditor.isOpen()) {
+                    LevelEditor.draw(ctx, mathToScreen);
+                }
+                drawMiniMaps();
+            }
+
+            function drawGridLines() {
+                const width = canvas.width / (window.devicePixelRatio || 1);
+                const height = canvas.height / (window.devicePixelRatio || 1);
+                const minCoord = screenToMath(0, height);
+                const maxCoord = screenToMath(width, 0);
+                const origin = mathToScreen(0, 0);
+
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.beginPath();
+
+                for (let x = Math.floor(minCoord.x); x <= maxCoord.x; x++) {
+                    const sx = mathToScreen(x, 0).x;
+                    ctx.moveTo(sx, 0);
+                    ctx.lineTo(sx, height);
+                }
+                for (let y = Math.floor(minCoord.y); y <= maxCoord.y; y++) {
+                    const sy = mathToScreen(0, y).y;
+                    ctx.moveTo(0, sy);
+                    ctx.lineTo(width, sy);
+                }
+                ctx.stroke();
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.beginPath();
+                if (origin.y >= 0 && origin.y <= height) {
+                    ctx.moveTo(0, origin.y);
+                    ctx.lineTo(width, origin.y);
+                }
+                if (origin.x >= 0 && origin.x <= width) {
+                    ctx.moveTo(origin.x, 0);
+                    ctx.lineTo(origin.x, height);
+                }
+                ctx.stroke();
+            }
+
+            function drawSands(c, m2s, z, isMini = false) {
+                const lvl = getLevel();
+                if (!lvl || !lvl.sands) return;
+                lvl.sands.forEach((sand) => {
+                    const sCenter = m2s(sand.x, sand.y);
+                    c.beginPath();
+                    c.arc(sCenter.x, sCenter.y, sand.r * z, 0, 2 * Math.PI);
+                    c.fillStyle = '#e8d8a7';
+                    c.fill();
+                    c.strokeStyle = '#a1885f';
+                    c.lineWidth = isMini ? 1 : 2.5;
+                    c.stroke();
+                });
+            }
+
+            function drawWaters(c, m2s, z, isMini = false) {
+                const lvl = getLevel();
+                if (!lvl || !lvl.waters) return;
+                lvl.waters.forEach((water) => {
+                    const sCenter = m2s(water.x, water.y);
+                    c.beginPath();
+                    c.arc(sCenter.x, sCenter.y, water.r * z, 0, 2 * Math.PI);
+                    c.fillStyle = '#a5f3fc';
+                    c.fill();
+                    c.strokeStyle = '#0288d1';
+                    c.lineWidth = isMini ? 1 : 2.5;
+                    c.stroke();
+
+                    if (!isMini) {
+                        c.strokeStyle = 'rgba(2, 136, 209, 0.3)';
+                        c.beginPath();
+                        c.arc(sCenter.x, sCenter.y, water.r * z * 0.6, 0.2, 1.8);
+                        c.stroke();
+                    }
+                });
+            }
+
+            function drawTrees(c, m2s, z, isMini = false) {
+                const lvl = getLevel();
+                if (!lvl || !lvl.trees) return;
+                lvl.trees.forEach((tree) => {
+                    const sBase = m2s(tree.x, tree.y);
+                    const trunkW = isMini ? 2 : 5;
+                    const trunkH = isMini ? 4 : 10;
+                    const leafW = isMini ? 8 : 22;
+                    const leafH = isMini ? 8 : 16;
+
+                    c.fillStyle = '#5d4037';
+                    c.fillRect(sBase.x - trunkW / 2, sBase.y - trunkH / 2, trunkW, trunkH);
+
+                    c.fillStyle = '#1b5e20';
+                    c.strokeStyle = '#0a2e10';
+                    c.lineWidth = isMini ? 0.75 : 1.5;
+
+                    c.beginPath();
+                    c.moveTo(sBase.x - leafW / 2, sBase.y - trunkH / 2);
+                    c.lineTo(sBase.x + leafW / 2, sBase.y - trunkH / 2);
+                    c.lineTo(sBase.x, sBase.y - trunkH / 2 - leafH);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    const l2W = leafW * 0.8;
+                    const l2H = leafH * 0.9;
+                    const l2Y = sBase.y - trunkH / 2 - leafH * 0.45;
+                    c.beginPath();
+                    c.moveTo(sBase.x - l2W / 2, l2Y);
+                    c.lineTo(sBase.x + l2W / 2, l2Y);
+                    c.lineTo(sBase.x, l2Y - l2H);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+
+                    const l3W = leafW * 0.6;
+                    const l3H = leafH * 0.8;
+                    const l3Y = sBase.y - trunkH / 2 - leafH * 0.85;
+                    c.beginPath();
+                    c.moveTo(sBase.x - l3W / 2, l3Y);
+                    c.lineTo(sBase.x + l3W / 2, l3Y);
+                    c.lineTo(sBase.x, l3Y - l3H);
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+                });
+            }
+
+            function drawFlag(c, m2s, isMini = false) {
+                const sFlag = m2s(flag.x, flag.y);
+                const pinH = isMini ? 18 : 45;
+
+                c.strokeStyle = '#ffffff';
+                c.lineWidth = isMini ? 1.5 : 2.5;
+                c.beginPath();
+                c.moveTo(sFlag.x, sFlag.y);
+                c.lineTo(sFlag.x, sFlag.y - pinH);
+                c.stroke();
+
+                c.fillStyle = '#ff0033';
+                c.beginPath();
+                c.moveTo(sFlag.x, sFlag.y - pinH);
+                c.lineTo(sFlag.x + (isMini ? 6 : 14), sFlag.y - pinH + (isMini ? 3.5 : 8));
+                c.lineTo(sFlag.x, sFlag.y - pinH + (isMini ? 7 : 16));
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#092514';
+                c.beginPath();
+                c.ellipse(sFlag.x, sFlag.y, isMini ? 3 : 7, isMini ? 1 : 2.5, 0, 0, 2 * Math.PI);
+                c.fill();
+                c.strokeStyle = '#ffffff';
+                c.lineWidth = 1;
+                c.stroke();
+
+                if (!isMini) {
+                    c.fillStyle = '#ffffff';
+                    c.font = '800 9px Outfit';
+                    c.textAlign = 'center';
+                    c.fillText('FINISH', sFlag.x, sFlag.y + 12);
+                }
+            }
+
+            function drawBall() {
+                const sBall = mathToScreen(ball.x, ball.y);
+                const dpr = window.devicePixelRatio || 1;
+                const width = canvas.width / dpr;
+                const height = canvas.height / dpr;
+
+                // Check if ball is outside screen bounds
+                const margin = 25;
+                const isOffScreen = sBall.x < margin || sBall.x > width - margin || sBall.y < margin || sBall.y > height - margin;
+
+                if (isOffScreen) {
+                    // Draw off-screen pointer indicator at edge of viewport
+                    const clampedX = Math.max(margin, Math.min(width - margin, sBall.x));
+                    const clampedY = Math.max(margin, Math.min(height - margin, sBall.y));
+
+                    ctx.save();
+                    ctx.fillStyle = '#ff007f';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(clampedX, clampedY, 13, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 11px "JetBrains Mono"';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('⚽', clampedX, clampedY);
+                    ctx.restore();
+                } else {
+                    // Normal ball render
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(sBall.x, sBall.y, 6.5, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2;
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                if (gameState === "aiming") {
+                    // Pulsing ring beacon so the ball is ALWAYS easy to spot
+                    const pulse = Math.sin(Date.now() / 220) * 3 + 12;
+                    ctx.strokeStyle = 'rgba(255, 215, 0, 0.7)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(sBall.x, sBall.y, pulse, 0, 2 * Math.PI);
+                    ctx.stroke();
+
+                    const startNode = mathToScreen(getLevel().ballStart.x, getLevel().ballStart.y);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 9px Outfit';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('START', startNode.x, startNode.y + 16);
+                }
+            }
+
+            function drawCurvePreview() {
+                if (!compiledFunction) return;
+                const width = canvas.width / (window.devicePixelRatio || 1);
+                const height = canvas.height / (window.devicePixelRatio || 1);
+
+                // Offset preview curve so it originates directly from current ball coordinates
+                const previewYStart = compiledFunction.evaluate(ball.x);
+                const previewOffset = Number.isFinite(previewYStart) ? (ball.y - previewYStart) : 0;
+
+                ctx.beginPath();
+                let first = true;
+                const step = 0.05;
+
+                for (let x = ball.x; x <= flag.x + 3; x += step) {
+                    const rawY = compiledFunction.evaluate(x);
+                    if (!Number.isFinite(rawY)) continue;
+                    const y = rawY + previewOffset;
+                    const sPt = mathToScreen(x, y);
+                    if (first) {
+                        ctx.moveTo(sPt.x, sPt.y);
+                        first = false;
+                    } else {
+                        ctx.lineTo(sPt.x, sPt.y);
+                    }
+                }
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(255, 0, 127, 0.75)';
+                ctx.shadowColor = '#ff007f';
+                ctx.shadowBlur = 8;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#ff007f';
+                ctx.font = '700 11px "JetBrains Mono"';
+                ctx.textAlign = 'center';
+
+                const symbolStep = 2.5;
+                for (let x = Math.ceil(ball.x / symbolStep) * symbolStep; x <= flag.x + 1; x += symbolStep) {
+                    const rawY = compiledFunction.evaluate(x);
+                    if (!Number.isFinite(rawY)) continue;
+                    const y = rawY + previewOffset;
+                    const floatOffset = Math.sin(Date.now() / 250 + x * 2) * 6;
+                    const sPt = mathToScreen(x, y);
+                    const symIndex = Math.abs(Math.floor(x * 17)) % MATH_SYMBOLS.length;
+                    const sym = MATH_SYMBOLS[symIndex];
+                    ctx.fillText(sym, sPt.x, sPt.y - 12 + floatOffset);
+                }
+            }
+
+            function drawTrail() {
+                if (trail.length < 2) return;
+                ctx.beginPath();
+                ctx.moveTo(mathToScreen(trail[0].x, trail[0].y).x, mathToScreen(trail[0].x, trail[0].y).y);
+                for (let i = 1; i < trail.length; i++) {
+                    const sPt = mathToScreen(trail[i].x, trail[i].y);
+                    ctx.lineTo(sPt.x, sPt.y);
+                }
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#ff007f';
+                ctx.stroke();
+            }
+
+            function drawParticles() {
+                particles.forEach((p, idx) => {
+                    p.x += p.vx * 0.06;
+                    p.y += p.vy * 0.06;
+                    p.vy -= 0.12;
+                    p.life -= p.decay;
+                    if (p.life <= 0) {
+                        particles.splice(idx, 1);
+                        return;
+                    }
+                    const sPt = mathToScreen(p.x, p.y);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life;
+                    ctx.beginPath();
+                    ctx.arc(sPt.x, sPt.y, p.size, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1.0;
+
+                splashParticles.forEach((sp, idx) => {
+                    sp.x += sp.vx * 0.06;
+                    sp.y += sp.vy * 0.06;
+                    sp.vy -= 0.2;
+                    sp.alpha -= sp.decay;
+                    if (sp.alpha <= 0) {
+                        splashParticles.splice(idx, 1);
+                        return;
+                    }
+                    const sPt = mathToScreen(sp.x, sp.y);
+                    ctx.fillStyle = 'rgba(165, 243, 252, 0.8)';
+                    ctx.globalAlpha = sp.alpha;
+                    ctx.beginPath();
+                    ctx.arc(sPt.x, sPt.y, sp.size, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1.0;
+            }
+
+            function drawMiniMaps() {
+                if (!miniMapCanvas || !overviewCanvas) return;
+                const lvl = getLevel();
+                if (!lvl) return;
+
+                miniMapCtx.fillStyle = '#135c32';
+                miniMapCtx.fillRect(0, 0, miniMapCanvas.width, miniMapCanvas.height);
+                overviewCtx.fillStyle = '#135c32';
+                overviewCtx.fillRect(0, 0, overviewCanvas.width, overviewCanvas.height);
+
+                const xMin = -12, xMax = 12, yMin = -6, yMax = 6;
+                const zoomX = miniMapCanvas.width / (xMax - xMin);
+
+                function map2Mini(mx, my, canvasRef) {
+                    return {
+                        x: ((mx - xMin) * (canvasRef.width / (xMax - xMin))),
+                        y: (canvasRef.height - (my - yMin) * (canvasRef.height / (yMax - yMin)))
+                    };
+                }
+
+                miniMapCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+                miniMapCtx.lineWidth = 0.5;
+                miniMapCtx.beginPath();
+                for (let x = xMin; x <= xMax; x += 2) {
+                    const p = map2Mini(x, 0, miniMapCanvas);
+                    miniMapCtx.moveTo(p.x, 0);
+                    miniMapCtx.lineTo(p.x, miniMapCanvas.height);
+                }
+                for (let y = yMin; y <= yMax; y += 2) {
+                    const p = map2Mini(0, y, miniMapCanvas);
+                    miniMapCtx.moveTo(0, p.y);
+                    miniMapCtx.lineTo(miniMapCanvas.width, p.y);
+                }
+                miniMapCtx.stroke();
+
+                const map2MiniMap = (x, y) => map2Mini(x, y, miniMapCanvas);
+                drawSands(miniMapCtx, map2MiniMap, zoomX, true);
+                drawWaters(miniMapCtx, map2MiniMap, zoomX, true);
+                drawTrees(miniMapCtx, map2MiniMap, zoomX, true);
+                drawFlag(miniMapCtx, map2MiniMap, true);
+
+                const mBall = map2Mini(ball.x, ball.y, miniMapCanvas);
+                miniMapCtx.fillStyle = '#ffffff';
+                miniMapCtx.beginPath();
+                miniMapCtx.arc(mBall.x, mBall.y, 3, 0, 2 * Math.PI);
+                miniMapCtx.fill();
+
+                const mStart = map2Mini(lvl.ballStart.x, lvl.ballStart.y, miniMapCanvas);
+                miniMapCtx.fillStyle = '#f9d423';
+                miniMapCtx.beginPath();
+                miniMapCtx.arc(mStart.x, mStart.y, 2, 0, 2 * Math.PI);
+                miniMapCtx.fill();
+
+                const map2Overview = (x, y) => map2Mini(x, y, overviewCanvas);
+                drawFlag(overviewCtx, map2Overview, true);
+                drawSands(overviewCtx, map2Overview, zoomX, true);
+                drawWaters(overviewCtx, map2Overview, zoomX, true);
+                drawTrees(overviewCtx, map2Overview, zoomX, true);
+
+                if (compiledFunction) {
+                    overviewCtx.beginPath();
+                    let first = true;
+                    for (let x = lvl.ballStart.x; x <= flag.x + 1; x += 0.2) {
+                        const y = compiledFunction.evaluate(x);
+                        if (isNaN(y)) continue;
+                        const p = map2Mini(x, y, overviewCanvas);
+                        if (p.x < 0 || p.x > overviewCanvas.width) continue;
+                        if (first) {
+                            overviewCtx.moveTo(p.x, p.y);
+                            first = false;
+                        } else {
+                            overviewCtx.lineTo(p.x, p.y);
+                        }
+                    }
+                    overviewCtx.strokeStyle = '#ff007f';
+                    overviewCtx.lineWidth = 1.5;
+                    overviewCtx.stroke();
+                }
+
+                const oBall = map2Mini(ball.x, ball.y, overviewCanvas);
+                overviewCtx.fillStyle = '#ffffff';
+                overviewCtx.beginPath();
+                overviewCtx.arc(oBall.x, oBall.y, 3.5, 0, 2 * Math.PI);
+                overviewCtx.fill();
+            }
+
+            function updateLoop() {
+                try {
+                    updatePhysics();
+                    draw();
+                } catch (e) {
+                    // Prevent any rendering exception from stopping requestAnimationFrame
+                }
+                requestAnimationFrame(updateLoop);
+            }
+
+            return {
+                init, setLevelIndex, getLevel, loadLevel, levels, mathToScreen, screenToMath, resetView, triggerWin, triggerFail, triggerSplash,
+                get zoom() { return zoom; },
+                set zoom(val) { zoom = val; }
+            };
+        })();
+
+        window.addEventListener("DOMContentLoaded", () => {
+            Game.init();
+        });
+    </script>
+</body>
+</html>
